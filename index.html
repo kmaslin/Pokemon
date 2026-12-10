@@ -93,11 +93,13 @@
   .slot.have .star{right:2.1em}
   .slot.hit:not(.have):not(.rev){border-color:color-mix(in srgb, var(--rc) 55%, #34405e)}
   .slot.hit:not(.have) .rb{color:var(--rc)}
-  .dots{display:flex; justify-content:center; gap:8px; margin-top:40px; flex-wrap:wrap}
-  .dots button{width:34px; height:34px; border-radius:9px; border:1px solid var(--line); background:var(--panel2); font-size:13px; font-weight:700; position:relative}
+  .dots{display:flex; gap:6px; margin:0 0 8px; flex-wrap:nowrap; overflow-x:auto; padding:3px 2px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .dots::-webkit-scrollbar{display:none}
+  .dots button:first-child{margin-left:auto} .dots button:last-child{margin-right:auto}
+  .dots button{flex:none; width:32px; height:32px; border-radius:9px; border:1px solid var(--line); background:var(--panel2); font-size:13px; font-weight:700; position:relative}
   .dots button.on{background:var(--accent2); color:#04140d; border-color:var(--accent2)}
   .dots button.full::after{content:""; position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:var(--gold)}
-  .hint{color:var(--muted); font-size:13px; text-align:center; margin-top:14px; line-height:1.5}
+  .hint{color:var(--muted); font-size:12.5px; text-align:center; margin:0 0 10px; line-height:1.4}
 
   /* Checklist */
   .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center}
@@ -190,8 +192,7 @@
     .pagelabel{font-size:16px; min-width:140px}
     nav button{flex-direction:row; justify-content:center; gap:8px; padding:8px 0 9px; font-size:14px}
     nav button svg{width:22px; height:22px}
-    #binderHint{display:none}
-    .dots{margin-top:34px}
+    .dots{margin-bottom:6px} .hint{margin-bottom:8px}
   }
   /* Phones in portrait */
   @media (max-width:600px){
@@ -231,9 +232,9 @@
       </div>
       <button class="pill" id="quickBtn">Quick tap: off</button>
     </div>
-    <div class="spread" id="spread"></div>
     <div class="dots" id="dots"></div>
     <div class="hint" id="binderHint"></div>
+    <div class="spread" id="spread"></div>
   </section>
 
   <!-- CHECKLIST -->
@@ -552,7 +553,8 @@ function sizePages(){
   const pad = parseFloat(ps.paddingLeft), gap = parseFloat(ps.columnGap)||10, border = 2;
   const spreadGap = parseFloat(getComputedStyle($("spread")).columnGap)||22;
   const availW = main.clientWidth - parseFloat(vs.paddingLeft) - parseFloat(vs.paddingRight);
-  const availH = main.clientHeight - parseFloat(vs.paddingTop) - top.offsetHeight - parseFloat(getComputedStyle(top).marginBottom) - 30;
+  const above = el => el.offsetHeight ? el.offsetHeight + parseFloat(getComputedStyle(el).marginTop) + parseFloat(getComputedStyle(el).marginBottom) : 0;
+  const availH = main.clientHeight - parseFloat(vs.paddingTop) - top.offsetHeight - parseFloat(getComputedStyle(top).marginBottom) - above($("dots")) - above($("binderHint")) - 30;
   const cardH = (availH - 2*pad - 2*gap - border) / 3;
   const fromH = (cardH*63/88)*4 + 3*gap + 2*pad + border;
   const fromW = (availW - (pagesEl.length-1)*spreadGap) / pagesEl.length;
@@ -603,13 +605,17 @@ function renderBinder(){
     d.onclick=()=>{ S.page=i; save(); renderBinder(); };
     dots.appendChild(d);
   }
+  // keep the current page number in view when the row scrolls sideways (phones)
+  const on = dots.querySelector("button.on");
+  if (on && dots.scrollWidth > dots.clientWidth) dots.scrollLeft = on.offsetLeft - dots.clientWidth/2 + on.offsetWidth/2;
   document.querySelectorAll("#layoutSeg button").forEach(b=>b.classList.toggle("on", b.dataset.l===S.layout));
   $("quickBtn").textContent = (window.innerWidth<=600 ? "Quick: " : "Quick tap: ") + (S.quick?"on":"off");
   $("quickBtn").classList.toggle("on", S.quick);
-  const base = S.layout==="master"
-    ? "Master set: each reverse holo sits right after its regular card, and the 5 special prints are on the last page."
-    : "Set view: the 141 regular cards in number order.";
-  $("binderHint").innerHTML = (S.quick ? "Quick tap is on: tapping a pocket checks that version off or un-checks it." : "Tap a pocket to see every version of the card. Swipe left or right to flip pages.") + "<br>" + base;
+  $("binderHint").textContent = S.quick
+    ? "Quick tap is on: tap a pocket to check it off (tap again to undo)."
+    : (S.layout==="master"
+        ? "Tap a card for details · swipe to flip · reverse holos sit after each card, special prints on the last page"
+        : "Tap a card for details · swipe to flip pages");
   sizePages();
 }
 function flip(dir){
