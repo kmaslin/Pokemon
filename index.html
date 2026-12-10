@@ -68,6 +68,10 @@
   .spacer{flex:1}
   .spread{display:flex; gap:22px; justify-content:center; align-items:flex-start; touch-action:pan-y}
   .page{background:linear-gradient(180deg,#1a2540,#141d33); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:min(100%, 640px); box-shadow:0 10px 30px rgba(0,0,0,.35); position:relative; font-size:12px}
+  .page.cover{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.2em; background:radial-gradient(ellipse at 50% 42%, rgba(16,185,129,.18), transparent 62%), linear-gradient(180deg,#1a2540,#141d33)}
+  .page.cover img{width:78%; height:auto; filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+  .page.cover .cvset{color:var(--muted); font-size:1.15em; font-weight:700; letter-spacing:.06em; text-transform:uppercase}
+  .page.cover .cvcount{color:var(--text); font-size:1.5em; font-weight:800; font-variant-numeric:tabular-nums}
   .page .pnum{position:absolute; bottom:-24px; left:0; right:0; text-align:center; color:var(--muted); font-size:13px}
   /* Text inside pockets is sized in em so it scales with the page (set from the screen size in JS). */
   .slot{aspect-ratio:63/88; border-radius:9px; position:relative; border:2px dashed #34405e; background:rgba(255,255,255,.02); display:flex; flex-direction:column; justify-content:space-between; padding:.6em; text-align:left; overflow:hidden; transition:transform .12s; font-size:1em}
@@ -590,16 +594,24 @@ function sizePages(){
   const w = Math.floor(Math.max(240, Math.min(fromH, fromW, 820)));
   const fs = Math.max(8.5, Math.min(14, w/44));
   pagesEl.forEach(p => { p.style.width = w+"px"; p.style.fontSize = fs+"px"; });
+  const cover = pagesEl.find(p=>p.classList.contains("cover")), real = pagesEl.find(p=>!p.classList.contains("cover"));
+  if (cover && real) cover.style.height = real.offsetHeight + "px";
 }
 function renderBinder(){
   const P = pages();
   if (S.page > P) S.page = P;
   const spread = $("spread"); spread.innerHTML="";
   const two = twoUp();
-  let p = S.page;
-  if (two && p%2===0) p = p-1;
-  const show = two ? [p, p+1].filter(x=>x<=P) : [p];
+  // Side by side, spreads match the real binder: the cover sits left of page 1, then 2–3, 4–5, ...
+  const left = S.page - (S.page % 2);
+  const show = two ? [left, left+1].filter(x=>x<=P) : [S.page];
   show.forEach(pg=>{
+    if (pg===0){ // inside-cover page with the set logo
+      const cv = document.createElement("div"); cv.className="page cover";
+      const have = ITEMS.filter(it=>S.have[it.k]).length;
+      cv.innerHTML = `<img src="delta-reign-logo.webp" alt="Delta Reign"><div class="cvset">Mega Evolution · Delta Reign</div><div class="cvcount">${have} / ${ITEMS.length} collected</div>`;
+      spread.appendChild(cv); return;
+    }
     const el = document.createElement("div"); el.className="page";
     let own=0, tot=0;
     for (let s=0; s<PER_PAGE; s++){
@@ -641,9 +653,13 @@ function renderBinder(){
   sizePages();
 }
 function flip(dir){
-  const step = twoUp()?2:1;
-  let p = S.page; if (twoUp() && p%2===0) p--;
-  S.page = Math.min(Math.max(1, p + dir*step), pages()); save(); renderBinder();
+  const P = pages();
+  if (twoUp()){
+    let left = S.page - (S.page % 2) + dir*2;           // spreads start at 0 (cover), 2, 4, ...
+    left = Math.min(Math.max(0, left), P - (P % 2));
+    S.page = Math.max(1, left);                          // the cover spread is shown as page 1
+  } else S.page = Math.min(Math.max(1, S.page + dir), P);
+  save(); renderBinder();
 }
 $("prevBtn").onclick=()=>flip(-1); $("nextBtn").onclick=()=>flip(1);
 $("quickBtn").onclick=()=>{ S.quick=!S.quick; save(); renderBinder(); };
