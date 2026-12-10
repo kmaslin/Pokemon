@@ -271,6 +271,7 @@
         <option value="extra">Extras (trade)</option>
         <option value="want">Wishlist ★</option>
         <option value="traded">Traded away</option>
+        <option value="bought">Bought or traded for</option>
       </select>
       <span class="count" id="listCount"></span>
     </div>
@@ -333,6 +334,11 @@
         <h2>Traded away</h2>
         <div class="sub" id="tradedTotal" style="margin-bottom:8px"></div>
         <div class="chips" id="tradedList"></div>
+      </div>
+      <div class="card">
+        <h2>Bought or traded for</h2>
+        <div class="sub" style="margin-bottom:8px">Cards you got without opening a pack. They're in your collection but don't count toward packs opened or your luck.</div>
+        <div class="chips" id="boughtList"></div>
       </div>
       <div class="card" id="backupCard">
         <h2>Backup</h2>
@@ -516,7 +522,7 @@ function sequence(layout){
 const VIEW = new URLSearchParams(location.search).has("view");
 if (VIEW) document.documentElement.classList.add("viewonly");
 const KEY = VIEW ? "deltaReign.view" : "deltaReign.v1";
-let S = {have:{}, extra:{}, want:{}, traded:{}, packs:0, page:1, quick:false, layout:"master", images:{}};
+let S = {have:{}, extra:{}, want:{}, traded:{}, bought:{}, packs:0, page:1, quick:false, layout:"master", images:{}};
 try { const saved = JSON.parse(localStorage.getItem(KEY)||"null"); if (saved) S = Object.assign(S, saved); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -535,8 +541,8 @@ function setSync(state){
   b.className = "sync " + (state||"");
   b.querySelector("span").textContent = {ok:"Synced", busy:"Syncing…", off:"Offline — will sync", local:"Local only", locked:"Locked — tap to unlock"}[state] || "Local only";
 }
-const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k], traded:(S.traded||{})[k]||0});
-const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, traded:S.traded||{}, packs:S.packs});
+const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k], traded:(S.traded||{})[k]||0, bought:(S.bought||{})[k]||0});
+const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, traded:S.traded||{}, bought:S.bought||{}, packs:S.packs});
 function queue(op){
   if (VIEW) return; // view-only never writes
   if (!API_URL) return;
@@ -545,7 +551,8 @@ function queue(op){
 }
 function applyRemote(d){
   S.have = d.have||{}; S.extra = d.extra||{}; S.want = d.want||{}; S.packs = d.packs||0;
-  if (d.traded) S.traded = d.traded; // older backends don't send it; keep what this device has
+  if (d.traded) S.traded = d.traded; // older backends don't send these; keep what this device has
+  if (d.bought) S.bought = d.bought;
   if (d.images && JSON.stringify(d.images) !== JSON.stringify(S.images||{})) {
     S.images = d.images; for (const k in IMGTRY) delete IMGTRY[k]; BROKEN.clear();
   }
@@ -607,7 +614,8 @@ function spotOf(k){ const i = POS[k]; if (i===undefined) return null; return {pa
 
 // ---------- Pulls and estimated packs opened ----------
 // Every copy you pulled = in the binder (1) + extras on hand + copies traded away.
-const copies = it => (S.have[it.k] ? 1 : 0) + (S.extra[it.k] || 0) + ((S.traded||{})[it.k] || 0);
+const owned = it => (S.have[it.k] ? 1 : 0) + (S.extra[it.k] || 0) + ((S.traded||{})[it.k] || 0); // every copy you've had
+const copies = it => Math.max(0, owned(it) - ((S.bought||{})[it.k] || 0));                          // ...that came from your packs
 const tally = pred => ITEMS.filter(pred).reduce((s,it)=>s+copies(it), 0);
 const ofRarity = r => it => it.v==="std" && CARDS[it.n-1].r===r;
 // A pack is 10 cards: 4 commons, 3 uncommons, 1 rare slot, 2 reverse-holo slots (the 2nd can be an IR or better).
@@ -752,7 +760,7 @@ function openCard(n, focusKey){
         <span class="exn" title="Extras">${S.extra[it.k]?"+"+S.extra[it.k]:"0"}</span>
         <button class="btn sm" data-act="exp" data-k="${it.k}" aria-label="One more extra">+</button>
         <button class="btn sm" data-act="want" data-k="${it.k}" aria-label="Wishlist" style="color:var(--gold)">${S.want[it.k]?"★":"☆"}</button>
-      </div>`}${(has || S.extra[it.k] || (S.traded||{})[it.k]) ? `<div class="trow"><span>Traded away: <b>${(S.traded||{})[it.k]||0}</b></span>${VIEW ? "" : `<button class="btn sm" data-act="trade" data-k="${it.k}" ${(has||S.extra[it.k])?"":"disabled"}>Traded one</button>${(S.traded||{})[it.k] ? `<button class="btn sm" data-act="untrade" data-k="${it.k}">Undo</button>` : ""}`}</div>` : ""}</div>`;
+      </div>`}${(has || S.extra[it.k] || (S.traded||{})[it.k]) ? `<div class="trow"><span>Traded away: <b>${(S.traded||{})[it.k]||0}</b></span>${VIEW ? "" : `<button class="btn sm" data-act="trade" data-k="${it.k}" ${(has||S.extra[it.k])?"":"disabled"}>Traded one</button>${(S.traded||{})[it.k] ? `<button class="btn sm" data-act="untrade" data-k="${it.k}">Undo</button>` : ""}`}</div>` : ""}${(has || S.extra[it.k] || (S.traded||{})[it.k]) ? `<div class="trow"><span>Bought or traded for: <b>${(S.bought||{})[it.k]||0}</b>${(S.bought||{})[it.k] ? ' <small>(not counted as pulls)</small>' : ''}</span>${VIEW ? "" : `<button class="btn sm" data-act="unbuy" data-k="${it.k}" ${(S.bought||{})[it.k]?"":"disabled"} aria-label="One fewer bought">−</button><button class="btn sm" data-act="buy" data-k="${it.k}" ${((S.bought||{})[it.k]||0) < (S.have[it.k]?1:0)+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0) ? "" : "disabled"} aria-label="One more bought">+</button>`}</div>` : ""}</div>`;
   }).join("");
   $("sheet").innerHTML = `
     <div class="top">
@@ -791,6 +799,12 @@ $("sheet").addEventListener("click", e=>{
       else return;
       S.traded[k] = (S.traded[k]||0) + 1; toast("Marked as traded. It still counts as your pull");
     }
+    if (a==="buy") { // mark one copy you already have as bought / traded for (not from a pack)
+      S.bought = S.bought||{}; const n=(S.have[k]?1:0)+(S.extra[k]||0)+((S.traded||{})[k]||0);
+      if ((S.bought[k]||0) >= n) return;
+      S.bought[k]=(S.bought[k]||0)+1; toast("Marked as bought or traded for. Not counted as a pull");
+    }
+    if (a==="unbuy") { S.bought = S.bought||{}; if (!S.bought[k]) return; S.bought[k]--; if (!S.bought[k]) delete S.bought[k]; }
     if (a==="untrade") { // got it back: refill the binder pocket first, otherwise it's a spare
       S.traded = S.traded||{}; if (!S.traded[k]) return;
       S.traded[k]--; if (!S.traded[k]) delete S.traded[k];
@@ -807,7 +821,8 @@ $("scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet()
 function toggleHave(k){
   if (VIEW) return;
   const it = BYKEY[k], c = CARDS[it.n-1];
-  if (S.have[k]) { delete S.have[k]; delete S.extra[k]; }
+  if (S.have[k]) { delete S.have[k]; delete S.extra[k];
+    if (S.bought && S.bought[k] > ((S.traded||{})[k]||0)) { S.bought[k] = (S.traded||{})[k]||0; if (!S.bought[k]) delete S.bought[k]; } }
   else {
     S.have[k]=true; delete S.want[k];
     const v = it.v==="std" ? "" : ` · ${verLabel(it)}`;
@@ -835,6 +850,7 @@ function renderList(){
     if (fo==="extra" && !S.extra[it.k]) return false;
     if (fo==="want" && !S.want[it.k]) return false;
     if (fo==="traded" && !(S.traded||{})[it.k]) return false;
+    if (fo==="bought" && !(S.bought||{})[it.k]) return false;
     return true;
   });
   $("listCount").textContent = `${rows.length} card${rows.length===1?"":"s"}`;
@@ -879,6 +895,8 @@ function renderStats(){
   $("packCount").textContent = est.packs ? "≈ " + est.packs : "0";
   $("packHealth").textContent = missingHint(est);
   $("packSpend").textContent = est.packs ? `About $${(est.packs*PACK_PRICE).toFixed(2)} spent, at $${PACK_PRICE.toFixed(2)} a pack (Delta Reign booster box market price).` : "";
+  const bo = ITEMS.filter(it=>(S.bought||{})[it.k]);
+  $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
   const tr = ITEMS.filter(it=>(S.traded||{})[it.k]);
   const trTotal = tr.reduce((s,it)=>s+S.traded[it.k],0);
   $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
@@ -896,10 +914,10 @@ $("exportBtn").onclick=()=>{
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
-  const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.have) throw 0; S=Object.assign(S,{have:d.have||{},extra:d.extra||{},want:d.want||{},traded:d.traded||{},packs:d.packs||0,page:1}); save(); queue(replaceOp()); refresh(); toast("Backup restored"); }catch(err){ toast("That file isn't a Delta Reign backup"); } };
+  const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.have) throw 0; S=Object.assign(S,{have:d.have||{},extra:d.extra||{},want:d.want||{},traded:d.traded||{},bought:d.bought||{},packs:d.packs||0,page:1}); save(); queue(replaceOp()); refresh(); toast("Backup restored"); }catch(err){ toast("That file isn't a Delta Reign backup"); } };
   rd.readAsText(f); e.target.value="";
 };
-$("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist everywhere, including the Google Sheet? Export a backup first if you might want it back." : "Clear the whole checklist on this iPad? Export a backup first if you might want it back.")){ S=Object.assign(S,{have:{},extra:{},want:{},traded:{},packs:0,page:1}); save(); queue(replaceOp()); refresh(); } };
+$("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist everywhere, including the Google Sheet? Export a backup first if you might want it back." : "Clear the whole checklist on this iPad? Export a backup first if you might want it back.")){ S=Object.assign(S,{have:{},extra:{},want:{},traded:{},bought:{},packs:0,page:1}); save(); queue(replaceOp()); refresh(); } };
 
 // ---------- Odds ----------
 (function initOdds(){
@@ -932,7 +950,7 @@ function renderLuck(){
     $("luckIntro").textContent = "Start checking off cards and this compares what you've pulled with what the odds predict.";
     $("luckHits").innerHTML = $("luckSlots").innerHTML = ""; $("luckNote").textContent = ""; return;
   }
-  $("luckIntro").textContent = `About ${P} pack${P===1?"":"s"} opened, estimated from the ${est.total} cards you've entered (binder, extras and traded).`;
+  $("luckIntro").textContent = `About ${P} pack${P===1?"":"s"} opened, estimated from the ${est.total} cards you've pulled (binder, extras and traded away; bought cards left out).`;
   const fmtRate = (n) => n ? `1 in ${(P/n).toFixed(P/n<10?1:0)}` : "none yet";
   const verdict = (got, exp) => {
     if (exp < 0.5) return got>0 ? '<span style="color:var(--gold)">lucky!</span>' : '<span class="sub">on track</span>';
