@@ -26,7 +26,7 @@
   body{display:flex; flex-direction:column; padding-top:var(--safe-t); padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); height:100dvh; box-sizing:border-box}
   button{font:inherit; color:inherit; cursor:pointer}
   header{display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line); background:var(--panel)}
-  header .logo{width:36px;height:36px;flex:none}
+  header .logo{width:40px;height:40px;flex:none;border-radius:9px;box-shadow:0 0 0 1px var(--line)}
   header h1{font-size:20px; margin:0; letter-spacing:.3px}
   header h1 span{color:var(--accent)}
   .prog{margin-left:auto; display:flex; align-items:center; gap:12px; min-width:220px}
@@ -176,7 +176,7 @@
   .seg .short{display:none}
   /* Landscape on tablets and phones: slimmer header, toolbar and tab bar so the binder gets the height. */
   @media (orientation:landscape) and (max-height:900px){
-    header{padding:6px 18px; gap:12px} header .logo{width:28px;height:28px} header h1{font-size:18px}
+    header{padding:6px 18px; gap:12px} header .logo{width:32px;height:32px;border-radius:7px} header h1{font-size:18px}
     .sync{padding:5px 10px}
     .view{padding:10px 18px 16px}
     .binder-top{margin-bottom:10px; gap:10px}
@@ -203,7 +203,7 @@
 </head>
 <body>
 <header>
-  <svg class="logo" viewBox="0 0 180 180"><rect width="180" height="180" rx="36" fill="#121b2e"/><path d="M90 28 L148 140 H32 Z" fill="none" stroke="#34d399" stroke-width="14" stroke-linejoin="round"/><circle cx="90" cy="104" r="14" fill="#fbbf24"/></svg>
+  <img class="logo" src="apple-touch-icon.png" alt="Delta Reign">
   <h1>Delta <span>Reign</span></h1>
   <div class="prog"><div class="bar"><i id="hdrBar"></i></div><b id="hdrCount">0 / 141</b></div>
   <button class="sync" id="syncBtn" title="Tap to sync now"><i></i><span>Local only</span></button>
