@@ -383,7 +383,8 @@
   <h3 style="margin:0 0 6px">Family password</h3>
   <p class="sub" id="pwMsg" style="margin:0 0 14px">Changes to the checklist need the family password. You only enter it once on this device.</p>
   <input class="search" id="pwInput" type="password" autocomplete="current-password" placeholder="Family password" style="width:100%; margin-bottom:12px">
-  <div class="rowbtns"><button class="btn" id="pwCancel">Not now</button><button class="btn primary" id="pwSave">Unlock</button></div>
+  <div class="rowbtns"><button class="btn" id="pwUndo">Undo my changes</button><button class="btn primary" id="pwSave">Unlock</button></div>
+  <p class="sub" id="pwUndoNote" style="margin:10px 0 0; font-size:12.5px">Undo puts the checklist back to what’s saved in the family sheet.</p>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="zoom" id="zoom"><img alt="" referrerpolicy="no-referrer"></div>
@@ -854,8 +855,11 @@ pull(true);
 // ---------- Family password ----------
 function openPw(fromLock){
   $("pwMsg").textContent = fromLock && FAMILY_PW
-    ? "That password didn't work, so your changes are waiting on this device. Enter the current family password."
-    : "Changes to the checklist need the family password. You only enter it once on this device.";
+    ? "That password didn't work. Enter the current family password to save your changes, or undo them."
+    : "Saving changes needs the family password (you only enter it once on this device). No password? Undo the changes instead.";
+  const waiting = pending.length > 0;
+  $("pwUndo").style.display = waiting ? "" : "none"; $("pwUndoNote").style.display = waiting ? "" : "none";
+  if (!waiting) $("pwMsg").textContent = "Enter the family password to save changes from this device.";
   $("pwInput").value = ""; $("pwScrim").classList.add("on"); setTimeout(()=>$("pwInput").focus(), 50);
 }
 function closePw(){ $("pwScrim").classList.remove("on"); }
@@ -867,8 +871,14 @@ function savePw(){
 }
 $("pwSave").onclick = savePw;
 $("pwInput").addEventListener("keydown", e=>{ if (e.key==="Enter") savePw(); });
-$("pwCancel").onclick = closePw;
-$("pwScrim").addEventListener("click", e=>{ if (e.target.id==="pwScrim") closePw(); });
+// Undo: drop the changes waiting on this device and reload the collection as it is in the sheet
+async function undoPending(){
+  pending = []; savePending(); clearTimeout(retryT); closePw(); pwAsked = false;
+  await pull();
+  toast("Changes undone");
+}
+$("pwUndo").onclick = undoPending;
+// tapping outside the box does nothing: choose Undo or Unlock
 function renderPwRow(){
   if (!API_URL || VIEW) { $("pwRow").style.display="none"; return; }
   $("pwRow").innerHTML = FAMILY_PW
