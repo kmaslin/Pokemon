@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Delta Reign">
+<meta name="theme-color" content="#0b1220">
+<title>Delta Reign Binder</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230b1220'/%3E%3Cpath d='M90 28 L148 140 H32 Z' fill='none' stroke='%2334d399' stroke-width='14' stroke-linejoin='round'/%3E%3Ccircle cx='90' cy='104' r='14' fill='%23fbbf24'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#26324c;
+    --text:#e8eefc; --muted:#8c9abb; --accent:#34d399; --accent2:#10b981; --gold:#fbbf24;
+    --C:#94a3b8; --U:#60a5fa; --R:#a78bfa; --DR:#22d3ee; --IR:#f472b6; --UR:#f59e0b; --SIR:#ef4444; --MHR:#fbbf24;
+    --foil:linear-gradient(120deg,#f0abfc,#93c5fd,#86efac,#fde68a,#f9a8d4,#a5b4fc);
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; overscroll-behavior:none}
+  body{display:flex; flex-direction:column; padding-top:var(--safe-t)}
+  button{font:inherit; color:inherit; cursor:pointer}
+  header{display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line); background:var(--panel)}
+  header .logo{width:36px;height:36px;flex:none}
+  header h1{font-size:20px; margin:0; letter-spacing:.3px}
+  header h1 span{color:var(--accent)}
+  .prog{margin-left:auto; display:flex; align-items:center; gap:12px; min-width:220px}
+  .prog .bar{flex:1; height:10px; background:var(--panel2); border-radius:6px; overflow:hidden; border:1px solid var(--line)}
+  .prog .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); width:0; transition:width .4s}
+  .prog b{font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap}
+  .sync{display:flex; align-items:center; gap:7px; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:7px 12px; font-size:13px; font-weight:600; color:var(--muted); white-space:nowrap}
+  .sync i{width:9px; height:9px; border-radius:50%; background:#64748b}
+  .sync.ok i{background:var(--accent)} .sync.busy i{background:var(--gold); animation:pulse 1s infinite} .sync.off i{background:#f87171}
+  @keyframes pulse{50%{opacity:.3}}
+  main{flex:1; overflow:auto; -webkit-overflow-scrolling:touch; position:relative}
+  .view{display:none; padding:18px 20px 24px}
+  .view.on{display:block}
+  nav{display:flex; border-top:1px solid var(--line); background:var(--panel); padding-bottom:var(--safe-b)}
+  nav button{flex:1; background:none; border:0; padding:10px 0 12px; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--muted); font-size:13px; font-weight:600}
+  nav button svg{width:26px;height:26px}
+  nav button.on{color:var(--accent)}
+
+  /* Binder */
+  .binder-top{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap}
+  .pill{background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:9px 16px; font-size:15px; font-weight:600}
+  .pill.on{background:var(--accent2); border-color:var(--accent2); color:#04140d}
+  .seg{display:flex; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:3px}
+  .seg button{background:none; border:0; border-radius:999px; padding:7px 14px; font-size:14px; font-weight:700; color:var(--muted)}
+  .seg button.on{background:var(--text); color:var(--bg)}
+  .iconbtn{width:46px;height:46px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:22px}
+  .iconbtn:disabled{opacity:.35}
+  .pagelabel{font-weight:700; font-size:17px; min-width:150px; text-align:center}
+  .spacer{flex:1}
+  .spread{display:flex; gap:22px; justify-content:center; align-items:flex-start; touch-action:pan-y}
+  .page{background:linear-gradient(180deg,#1a2540,#141d33); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:min(100%, 640px); box-shadow:0 10px 30px rgba(0,0,0,.35); position:relative}
+  .page .pnum{position:absolute; bottom:-24px; left:0; right:0; text-align:center; color:var(--muted); font-size:13px}
+  .slot{aspect-ratio:63/88; border-radius:9px; position:relative; border:2px dashed #34405e; background:rgba(255,255,255,.02); display:flex; flex-direction:column; justify-content:space-between; padding:7px; text-align:left; overflow:hidden; transition:transform .12s}
+  .slot:active{transform:scale(.96)}
+  .slot .n{font-size:12px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
+  .slot .nm{font-size:12.5px; font-weight:600; line-height:1.15; color:#6f7c9c}
+  .slot .tags{display:flex; gap:4px; flex-wrap:wrap; align-self:flex-start}
+  .slot .rb{font-size:10px; font-weight:800; letter-spacing:.4px; padding:2px 6px; border-radius:5px; background:rgba(255,255,255,.06); color:var(--muted)}
+  .slot .vt{font-size:10px; font-weight:800; letter-spacing:.4px; padding:2px 6px; border-radius:5px; color:#0b1220; background:var(--foil)}
+  .slot .vt.sp{background:var(--gold)}
+  .slot.empty-pocket{border-style:solid; border-color:#202a42; background:transparent}
+  .slot.rev:not(.have){border-image:var(--foil) 1; border-style:dashed}
+  .slot.have{border:2px solid transparent; background:var(--rc); color:#0b1220}
+  .slot.have.rev{background:linear-gradient(135deg, var(--rc) 0%, var(--rc) 30%, #f0abfc 45%, #93c5fd 55%, #86efac 65%, var(--rc) 80%)}
+  .slot.have::before{content:""; position:absolute; inset:0; background:linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 45%,rgba(0,0,0,.25)); pointer-events:none}
+  .slot.have .n,.slot.have .nm{color:#0b1220; position:relative}
+  .slot.have .rb{background:rgba(11,18,32,.75); color:#fff; position:relative}
+  .slot.have .vt{position:relative; outline:1px solid rgba(11,18,32,.6)}
+  .slot.have .chk{position:absolute; top:6px; right:6px; width:22px; height:22px; border-radius:50%; background:#0b1220; color:var(--accent); display:grid; place-items:center; font-size:13px; font-weight:900}
+  .slot .art{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:7px; z-index:1; background:#0b1220}
+  .slot.rev .sheen{position:absolute; inset:0; z-index:1; border-radius:7px; pointer-events:none; background:linear-gradient(125deg, rgba(240,171,252,0) 20%, rgba(240,171,252,.38) 38%, rgba(147,197,253,.38) 50%, rgba(134,239,172,.38) 62%, rgba(253,230,138,0) 80%); mix-blend-mode:screen}
+  .slot.pic{padding:0; border:2px solid #0b1220}
+  .slot.pic .n,.slot.pic .nm{display:none}
+  .slot.pic .tags{position:absolute; left:5px; bottom:5px; z-index:2}
+  .slot.pic .chk,.slot.pic .ex,.slot.pic .star{z-index:2}
+  .slot .ex{position:absolute; bottom:7px; right:7px; font-size:11px; font-weight:800; background:#0b1220; color:var(--gold); border-radius:6px; padding:1px 5px}
+  .slot .star{position:absolute; top:6px; right:7px; color:var(--gold); font-size:15px}
+  .slot.have .star{right:32px}
+  .slot.hit:not(.have):not(.rev){border-color:color-mix(in srgb, var(--rc) 55%, #34405e)}
+  .slot.hit:not(.have) .rb{color:var(--rc)}
+  .dots{display:flex; justify-content:center; gap:8px; margin-top:40px; flex-wrap:wrap}
+  .dots button{width:34px; height:34px; border-radius:9px; border:1px solid var(--line); background:var(--panel2); font-size:13px; font-weight:700; position:relative}
+  .dots button.on{background:var(--accent2); color:#04140d; border-color:var(--accent2)}
+  .dots button.full::after{content:""; position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:var(--gold)}
+  .hint{color:var(--muted); font-size:13px; text-align:center; margin-top:14px; line-height:1.5}
+
+  /* Checklist */
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center}
+  .search{flex:1 1 220px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; color:var(--text); font-size:16px; outline:none}
+  select{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:11px 12px; color:var(--text); font-size:15px}
+  .list{background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .row{display:grid; grid-template-columns:52px 54px 1fr auto auto; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .cb{width:34px;height:34px;border-radius:9px;border:2px solid #3a4766;background:transparent;display:grid;place-items:center;font-weight:900;color:#04140d}
+  .cb.on{background:var(--accent); border-color:var(--accent)}
+  .row .num{font-variant-numeric:tabular-nums; color:var(--muted); font-weight:700}
+  .row .name{font-weight:600}
+  .row .name small{display:block; color:var(--muted); font-weight:500; font-size:12.5px; margin-top:2px}
+  .badges{display:flex; gap:6px; align-items:center}
+  .badge{font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px; color:#0b1220; background:var(--rc); white-space:nowrap}
+  .badge.foil{background:var(--foil)} .badge.sp{background:var(--gold)}
+  .more{background:none;border:0;color:var(--muted);font-size:22px;padding:4px 8px}
+  .count{color:var(--muted); font-size:14px; margin-left:auto}
+
+  /* Stats */
+  .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px}
+  .card h2{margin:0 0 14px; font-size:17px}
+  .big{display:flex; align-items:center; gap:20px}
+  .ring{width:120px;height:120px;flex:none}
+  .bignum{font-size:38px; font-weight:800; font-variant-numeric:tabular-nums}
+  .sub{color:var(--muted); font-size:14px}
+  .rr{display:grid; grid-template-columns:150px 1fr 64px; gap:10px; align-items:center; margin:9px 0; font-size:14px}
+  .rr .bar{height:10px; background:var(--panel2); border-radius:6px; overflow:hidden}
+  .rr .bar i{display:block; height:100%; background:var(--rc)}
+  .rr b{text-align:right; font-variant-numeric:tabular-nums}
+  .counter{display:flex; align-items:center; gap:16px}
+  .counter .bignum{min-width:80px; text-align:center}
+  .btn{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:11px 16px; font-weight:700; font-size:15px}
+  .btn.primary{background:var(--accent2); border-color:var(--accent2); color:#04140d}
+  .btn.danger{color:#fca5a5}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{font-size:13px; font-weight:600; padding:6px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--line)}
+  .chip i{font-style:normal; color:var(--rc); font-weight:800; margin-right:4px}
+
+  /* Odds */
+  table{width:100%; border-collapse:collapse; font-size:15px}
+  th,td{padding:10px 8px; text-align:left; border-bottom:1px solid var(--line)}
+  th{color:var(--muted); font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px}
+  td.r,th.r{text-align:right; font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  .note{color:var(--muted); font-size:13px; line-height:1.45; margin-top:12px}
+  .presets{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px}
+
+  /* Sheet modal */
+  .scrim{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:20}
+  .scrim.on{display:flex}
+  .sheet{background:var(--panel); border:1px solid var(--line); border-radius:22px 22px 0 0; width:min(600px,100%); max-height:88vh; overflow:auto; padding:22px 22px calc(22px + var(--safe-b)); animation:up .22s ease}
+  @keyframes up{from{transform:translateY(40px); opacity:.4}}
+  .sheet .top{display:flex; gap:16px; align-items:center}
+  .mini{width:120px; aspect-ratio:63/88; border-radius:9px; background:var(--rc); position:relative; flex:none; padding:0; border:0; overflow:hidden}
+  .mini::before{content:""; position:absolute; inset:0; border-radius:9px; background:linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 45%,rgba(0,0,0,.25))}
+  .mini img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1}
+  .zoom{position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; padding:24px}
+  .zoom.on{display:flex}
+  .zoom img{max-width:100%; max-height:100%; border-radius:18px; box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .sheet h3{margin:0 0 4px; font-size:22px}
+  .facts{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0}
+  .fact{background:var(--panel2); border-radius:12px; padding:10px 12px}
+  .fact span{display:block; color:var(--muted); font-size:12px; font-weight:600}
+  .fact b{font-size:17px}
+  .ver{border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; background:var(--panel2)}
+  .ver.focus{border-color:var(--accent)}
+  .ver .vh{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+  .ver .vh b{font-size:16px}
+  .ver .vh small{display:block; color:var(--muted); font-size:12.5px; font-weight:500; margin-top:2px}
+  .ver .vh .spot{margin-left:auto; color:var(--muted); font-size:12.5px; text-align:right}
+  .ver .vb{display:grid; grid-template-columns:1.6fr auto auto auto auto; gap:8px; align-items:center}
+  .ver .got{padding:12px; font-size:16px; border-radius:12px}
+  .ver .exn{min-width:34px; text-align:center; font-weight:800; font-variant-numeric:tabular-nums}
+  .ver .sm{padding:10px 12px}
+  .rowbtns{display:flex; gap:10px}
+  .rowbtns .btn{flex:1}
+  .toast{position:fixed; left:50%; top:calc(74px + var(--safe-t)); transform:translateX(-50%) translateY(-20px); background:#0f2a20; border:1px solid var(--accent2); color:var(--accent); padding:10px 18px; border-radius:12px; font-weight:700; opacity:0; transition:all .25s; pointer-events:none; z-index:30}
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (max-width:700px){ .prog{min-width:0} .prog .bar{display:none} .sync span{display:none} .rr{grid-template-columns:120px 1fr 56px} .slot .nm{font-size:10.5px} .ver .vb{grid-template-columns:1fr auto auto auto auto} }
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 180 180"><rect width="180" height="180" rx="36" fill="#121b2e"/><path d="M90 28 L148 140 H32 Z" fill="none" stroke="#34d399" stroke-width="14" stroke-linejoin="round"/><circle cx="90" cy="104" r="14" fill="#fbbf24"/></svg>
+  <h1>Delta <span>Reign</span></h1>
+  <div class="prog"><div class="bar"><i id="hdrBar"></i></div><b id="hdrCount">0 / 141</b></div>
+  <button class="sync" id="syncBtn" title="Tap to sync now"><i></i><span>Local only</span></button>
+</header>
+
+<main>
+  <!-- BINDER -->
+  <section class="view on" id="v-binder">
+    <div class="binder-top">
+      <button class="iconbtn" id="prevBtn" aria-label="Previous page">‹</button>
+      <div class="pagelabel" id="pageLabel">Page 1</div>
+      <button class="iconbtn" id="nextBtn" aria-label="Next page">›</button>
+      <div class="spacer"></div>
+      <div class="seg" id="layoutSeg">
+        <button data-l="set">Set (141)</button>
+        <button data-l="master">Master set (233)</button>
+      </div>
+      <button class="pill" id="quickBtn">Quick tap: off</button>
+    </div>
+    <div class="spread" id="spread"></div>
+    <div class="dots" id="dots"></div>
+    <div class="hint" id="binderHint"></div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section class="view" id="v-list">
+    <div class="toolbar">
+      <input class="search" id="q" placeholder="Search cards or numbers…" autocomplete="off">
+      <select id="fVer">
+        <option value="all">All versions</option>
+        <option value="std">Regular cards</option>
+        <option value="rev">Reverse holos</option>
+        <option value="sp">Special prints</option>
+      </select>
+      <select id="fRarity"></select>
+      <select id="fOwn">
+        <option value="all">Have + need</option>
+        <option value="need">Still need</option>
+        <option value="have">Have</option>
+        <option value="extra">Extras (trade)</option>
+        <option value="want">Wishlist ★</option>
+      </select>
+      <span class="count" id="listCount"></span>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- STATS -->
+  <section class="view" id="v-stats">
+    <div class="grid2">
+      <div class="card">
+        <h2>Collection</h2>
+        <div class="big">
+          <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#18233a" stroke-width="14"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314.16" stroke-dashoffset="314.16"/><text id="ringPct" x="60" y="67" text-anchor="middle" fill="#e8eefc" font-size="22" font-weight="800">0%</text></svg>
+          <div>
+            <div class="bignum" id="stHave">0</div>
+            <div class="sub">of 141 cards in the set</div>
+            <div class="sub" id="stMain" style="margin-top:8px"></div>
+            <div class="sub" id="stChase"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Master set</h2>
+        <div class="big">
+          <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#18233a" stroke-width="14"/><circle id="ringArc2" cx="60" cy="60" r="50" fill="none" stroke="url(#fg)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314.16" stroke-dashoffset="314.16"/><defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".5" stop-color="#93c5fd"/><stop offset="1" stop-color="#86efac"/></linearGradient></defs><text id="ringPct2" x="60" y="67" text-anchor="middle" fill="#e8eefc" font-size="22" font-weight="800">0%</text></svg>
+          <div>
+            <div class="bignum" id="stMaster">0</div>
+            <div class="sub">of 233 with every version</div>
+            <div class="sub" id="stRev" style="margin-top:8px"></div>
+            <div class="sub" id="stSp"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Packs opened</h2>
+        <div class="counter">
+          <button class="iconbtn" id="packMinus">−</button>
+          <div class="bignum" id="packCount">0</div>
+          <button class="iconbtn" id="packPlus">+</button>
+          <div class="sub" style="flex:1">Tap + each time you open a pack. The Odds tab uses this number.</div>
+        </div>
+        <div class="sub" id="packSpend" style="margin-top:14px"></div>
+      </div>
+      <div class="card">
+        <h2>By rarity</h2>
+        <div id="byRarity"></div>
+      </div>
+      <div class="card">
+        <h2>Chase cards still needed</h2>
+        <div class="chips" id="chaseNeed"></div>
+      </div>
+      <div class="card">
+        <h2>Special prints</h2>
+        <div id="spList"></div>
+      </div>
+      <div class="card">
+        <h2>Trade pile (extras)</h2>
+        <div class="chips" id="extras"></div>
+      </div>
+      <div class="card" id="backupCard">
+        <h2>Backup</h2>
+        <p class="sub" style="margin-top:0" id="backupText">Your checklist is saved on this iPad only, in Safari's storage for this site. Export a backup now and then, or to move it to another device.</p>
+        <div class="rowbtns" style="flex-wrap:wrap">
+          <button class="btn primary" id="exportBtn">Export backup</button>
+          <button class="btn" id="importBtn">Import backup</button>
+          <button class="btn danger" id="resetBtn">Reset</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- ODDS -->
+  <section class="view" id="v-odds">
+    <div class="grid2">
+      <div class="card">
+        <h2>Pull rates per pack</h2>
+        <table>
+          <thead><tr><th>Rarity</th><th class="r">Cards</th><th class="r">Any of them</th><th class="r">One specific</th></tr></thead>
+          <tbody id="oddsTable"></tbody>
+        </table>
+        <p class="note">Estimates from TCGplayer's measured rates for Pitch Black, which early Delta Reign openings roughly match. Pokémon doesn't publish official pull rates. Specific-card odds assume every card of a rarity is equally common. Every pack also has reverse holo slots, but no one has published reliable odds for a specific reverse holo.</p>
+      </div>
+      <div class="card">
+        <h2>Odds calculator</h2>
+        <div class="sub">Packs to open: <b id="calcPacksLbl" style="color:var(--text); font-size:18px">36</b></div>
+        <input type="range" id="calcPacks" min="1" max="216" value="36">
+        <div class="presets">
+          <button class="chip" data-p="1">1 pack</button>
+          <button class="chip" data-p="3">3-pack blister</button>
+          <button class="chip" data-p="6">Bundle (6)</button>
+          <button class="chip" data-p="9">ETB (9)</button>
+          <button class="chip" data-p="36">Box (36)</button>
+          <button class="chip" data-p="opened">Packs we've opened</button>
+        </div>
+        <table style="margin-top:8px">
+          <thead><tr><th>Rarity</th><th class="r">≥1 of any</th><th class="r">A specific card</th><th class="r">Expected</th></tr></thead>
+          <tbody id="calcTable"></tbody>
+        </table>
+        <div style="margin-top:16px">
+          <div class="sub" style="margin-bottom:6px">Chance of pulling one card in particular</div>
+          <select id="calcCard" style="width:100%"></select>
+          <div id="calcCardOut" style="margin-top:10px; font-size:17px; font-weight:700"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-v="binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7.5 4v16M12 4v16M16.5 4v16M3 9.3h18M3 14.7h18"/></svg>Binder</button>
+  <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Checklist</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+  <button data-v="odds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>Odds</button>
+</nav>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div class="zoom" id="zoom"><img alt="" referrerpolicy="no-referrer"></div>
+
+<script>
+// ---------- Data ----------
+const RAR = {
+  C:  {name:"Common", short:"C", any:null, one:null},
+  U:  {name:"Uncommon", short:"U", any:null, one:null},
+  R:  {name:"Rare", short:"R", any:null, one:null},
+  DR: {name:"Double Rare", short:"RR", any:5, one:48},
+  IR: {name:"Illustration Rare", short:"IR", any:9, one:127},
+  UR: {name:"Ultra Rare", short:"UR", any:12, one:205},
+  SIR:{name:"Special Illustration Rare", short:"SIR", any:80, one:480},
+  MHR:{name:"Mega Hyper Rare (gold)", short:"MHR", any:1081, one:1081}
+};
+const RORDER = ["C","U","R","DR","IR","UR","SIR","MHR"];
+const RAW = `Heracross|C;Surskit|C;Masquerain|C;Cacnea|C;Cacturne|R;Combee|C;Vespiquen|C;Shaymin|U;Virizion|U;Wimpod|C;Mega Golisopod ex|DR;Sprigatito|C;Floragato|U;Meowscarada ex|DR;Smoliv|C;Dolliv|C;Arboliva|U;Growlithe|C;Arcanine|R;Magmar|U;Magmortar|R;Torkoal|C;Heat Rotom ex|DR;Heatmor|C;Mantine|C;Kyogre|R;Frillish|C;Jellicent|U;Wishiwashi ex|DR;Electabuzz|C;Electivire|U;Jolteon|U;Raikou ex|DR;Rotom|C;Thundurus|U;Pincurchin|C;Pawmi|C;Pawmo|C;Pawmot|U;Wattrel|C;Kilowattrel|U;Miraidon|U;Drowzee|C;Hypno|C;Giratina|R;Golett|C;Mega Golurk ex|DR;Enamorus|U;Sandshrew|C;Sandslash|C;Onix|C;Steelix|R;Groudon|R;Landorus|U;Nidoran F|C;Nidorina|C;Nidoqueen|R;Spinarak|C;Ariados|C;Sableye|C;Carvanha|C;Sharpedo|C;Darkrai|C;Purrloin|C;Liepard|C;Zorua|C;Zoroark ex|DR;Inkay|C;Mega Malamar ex|DR;Morpeko|U;Zarude|U;Druddigon|U;Jangmo-o|C;Hakamo-o|C;Kommo-o|R;Cyclizar|C;Tauros|C;Eevee|C;Delibird|U;Azurill|C;Swablu|C;Altaria|R;Kecleon|C;Mega Rayquaza ex|DR;Tornadus|U;Fletchling|C;Fletchinder|C;Talonflame ex|DR;Aarune|U;Adventure Lantern|U;Custom Vest|U;Emcee's Hype|C;Grisham|U;Legendary Pyroduct (Left)|U;Legendary Pyroduct (Right)|U;Legendary Summit (Left)|U;Legendary Summit (Right)|U;Legendary Trench (Left)|U;Legendary Trench (Right)|U;Mega Rayquaza Cap|U;Tasty Rice Ball|C;Tate & Liza's Training|U;Zinnia's Trust|U;Masquerain|IR;Sprigatito|IR;Growlithe|IR;Magmortar|IR;Electivire|IR;Pincurchin|IR;Enamorus|IR;Groudon|IR;Zorua|IR;Inkay|IR;Eevee|IR;Azurill|IR;Altaria|IR;Kecleon|IR;Mega Golisopod ex|UR;Heat Rotom ex|UR;Wishiwashi ex|UR;Raikou ex|UR;Mega Golurk ex|UR;Mega Malamar ex|UR;Talonflame ex|UR;Aarune|UR;Adventure Lantern|UR;Custom Vest|UR;Emcee's Hype|UR;Pokémon Catcher|UR;Tate & Liza's Training|UR;Zinnia's Trust|UR;Bubbly W Energy|UR;Growing G Energy|UR;Nitro R Energy|UR;Mega Golisopod ex|SIR;Raikou ex|SIR;Mega Golurk ex|SIR;Mega Rayquaza ex|SIR;Aarune|SIR;Zinnia's Trust|SIR;Mega Rayquaza ex|MHR`;
+// Main-set cards with NO reverse holo: the 10 Double Rare ex and the 6 Legendary Stadium halves.
+const NO_REV = new Set([11,14,23,29,33,47,67,69,84,88,94,95,96,97,98,99]);
+// Product-exclusive alternate prints.
+const SPECIAL = {
+  21:{label:"Non-holo", src:"Build & Battle Box exclusive"},
+  26:{label:"Stamped holo", src:"“What's Your Favorite?” stamp: gift with purchase at Hot Topic, Barnes & Noble, Five Below and Macy's"},
+  45:{label:"Stamped holo", src:"“What's Your Favorite?” stamp: gift with purchase at Best Buy"},
+  53:{label:"Stamped holo", src:"“What's Your Favorite?” stamp: gift with purchase at EB Games (Canada and Australia)"},
+  75:{label:"Non-holo", src:"Build & Battle Box exclusive"}
+};
+const NOTES = {
+  84:"The set's star, and the easiest Mega Rayquaza to get.",
+  94:"Legendary Stadium. The Left and Right halves make one picture, so keep them side by side.", 95:"Pairs with #094.",
+  96:"Legendary Stadium. The Left and Right halves make one picture, so keep them side by side.", 97:"Pairs with #096.",
+  98:"Legendary Stadium. The Left and Right halves make one picture, so keep them side by side.", 99:"Pairs with #098.",
+  111:"Chase Illustration Rare.", 117:"Popular chase Illustration Rare.",
+  138:"#1 chase card in the set.", 141:"Gold. The rarest card in the set."
+};
+const CARDS = RAW.split(";").map((s,i)=>{ const [name,r]=s.split("|"); return {n:i+1, name, r}; });
+const TOTAL = CARDS.length; // 141
+const PER_PAGE = 12, COLS = 4;
+const pad = n => String(n).padStart(3,"0");
+// Card art. First choice: your copy in Google Drive (file IDs come from the backend's Images tab).
+// Then Drive's thumbnail link, then PokeCottage's image server. If none load, the colored card shows instead.
+const PC_IMG = n => `https://pokecottagecdn.com/mastersets/images/cards/me6-delta-reign-${pad(n)}-official-en-20261030__large.webp`;
+function imgSources(n){
+  const id = (S.images||{})[String(n)], out = [];
+  if (id) out.push(`https://lh3.googleusercontent.com/d/${id}=w800`, `https://drive.google.com/thumbnail?id=${id}&sz=w800`);
+  out.push(PC_IMG(n));
+  return out;
+}
+const IMGTRY = {}; // card number -> index of the source to use (bumped when one fails)
+const IMG = n => imgSources(n)[IMGTRY[n]||0];
+function wireImg(im, n, onGiveUp){
+  im.onerror = () => {
+    // Only move to the next source if this image failed on the current one (another pocket with the same card may already have moved on).
+    if (im.src === IMG(n)) IMGTRY[n] = (IMGTRY[n]||0) + 1;
+    if (IMGTRY[n] < imgSources(n).length) im.src = IMG(n);
+    else { BROKEN.add(n); onGiveUp && onGiveUp(); }
+  };
+}
+const isHit = r => ["DR","IR","UR","SIR","MHR"].includes(r);
+
+// Every collectible version. Keys: "12" = regular, "12r" = reverse holo, "21s" = special print.
+const ITEMS = [];
+CARDS.forEach(c=>{
+  ITEMS.push({k:String(c.n), n:c.n, v:"std"});
+  if (c.n<=103 && !NO_REV.has(c.n)) ITEMS.push({k:c.n+"r", n:c.n, v:"rev"});
+});
+Object.keys(SPECIAL).forEach(n=>ITEMS.push({k:n+"s", n:+n, v:"sp"}));
+const VORD = {std:0, rev:1, sp:2};
+const BROKEN = new Set(); // card numbers whose image failed to load this session
+const BYKEY = Object.fromEntries(ITEMS.map(it=>[it.k,it]));
+const versionsOf = n => ITEMS.filter(it=>it.n===n);
+function verLabel(it){
+  const c = CARDS[it.n-1];
+  if (it.v==="rev") return "Reverse holo";
+  if (it.v==="sp") return SPECIAL[it.n].label;
+  if (["R","DR"].includes(c.r)) return "Holo";
+  return c.n>103 ? "Regular" : "Regular";
+}
+const verShort = it => it.v==="rev" ? "REV" : it.v==="sp" ? (SPECIAL[it.n].label==="Non-holo"?"NON-HOLO":"STAMP") : "";
+
+// Binder layouts: "set" = 141 regular cards; "master" = each card followed by its reverse holo, then special prints at the back.
+function sequence(layout){
+  if (layout!=="master") return ITEMS.filter(it=>it.v==="std");
+  const seq = [];
+  CARDS.forEach(c=>{ seq.push(BYKEY[String(c.n)]); if (BYKEY[c.n+"r"]) seq.push(BYKEY[c.n+"r"]); });
+  ITEMS.filter(it=>it.v==="sp").forEach(it=>seq.push(it));
+  return seq;
+}
+
+// ---------- State (saved per device) ----------
+const KEY = "deltaReign.v1";
+let S = {have:{}, extra:{}, want:{}, packs:0, page:1, quick:false, layout:"master", images:{}};
+try { const saved = JSON.parse(localStorage.getItem(KEY)||"null"); if (saved) S = Object.assign(S, saved); } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+// ---------- Google Sheet sync ----------
+// Paste the Apps Script Web app URL (ends in /exec) between the quotes. Leave empty to keep everything on this device only.
+const API_URL = "https://script.google.com/macros/s/AKfycbyDC4pbrTHVkRZygD_jBbn6uOlRFgVmio4Ivo0yrKVNWC4QrFJsZmo3dUhBdl9YGvBy/exec";
+let pending = [];
+try { pending = JSON.parse(localStorage.getItem(KEY+".pending")||"[]"); } catch(e){}
+function savePending(){ try { localStorage.setItem(KEY+".pending", JSON.stringify(pending)); } catch(e){} }
+let syncing = false, retryT = null;
+function setSync(state){
+  const b = document.getElementById("syncBtn"); if (!b) return;
+  b.className = "sync " + (state||"");
+  b.querySelector("span").textContent = {ok:"Synced", busy:"Syncing…", off:"Offline — will sync", local:"Local only"}[state] || "Local only";
+}
+const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k]});
+const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, packs:S.packs});
+function queue(op){
+  if (!API_URL) return;
+  pending = pending.filter(p => !(op.op==="replace" || (op.op==="card" && p.op==="card" && p.k===op.k) || (op.op==="packs" && p.op==="packs")));
+  pending.push(op); savePending(); flush();
+}
+function applyRemote(d){
+  S.have = d.have||{}; S.extra = d.extra||{}; S.want = d.want||{}; S.packs = d.packs||0;
+  if (d.images && JSON.stringify(d.images) !== JSON.stringify(S.images||{})) {
+    S.images = d.images; for (const k in IMGTRY) delete IMGTRY[k]; BROKEN.clear();
+  }
+  save(); refresh();
+}
+async function flush(){
+  if (!API_URL || syncing || !pending.length) return;
+  syncing = true; setSync("busy");
+  const ops = pending.slice();
+  let ok = false;
+  try {
+    const r = await fetch(API_URL, {method:"POST", body:JSON.stringify({op:"batch", ops})});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error||"sync failed");
+    pending = pending.slice(ops.length); savePending();
+    if (!pending.length) applyRemote(d);
+    setSync("ok"); ok = true;
+  } catch(e) {
+    setSync("off"); clearTimeout(retryT); retryT = setTimeout(flush, 15000);
+  } finally {
+    syncing = false;
+    if (ok && pending.length) flush();
+  }
+}
+async function pull(first){
+  if (!API_URL) { setSync("local"); return; }
+  if (pending.length) return flush();
+  if (syncing) return;
+  syncing = true; setSync("busy");
+  try {
+    const r = await fetch(API_URL + (API_URL.includes("?")?"&":"?") + "t=" + Date.now());
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error||"sync failed");
+    syncing = false;
+    const remoteEmpty = !Object.keys(d.have||{}).length && !d.packs;
+    const localHas = Object.keys(S.have).length || S.packs;
+    if (first && remoteEmpty && localHas) { queue(replaceOp()); return; } // first connection: upload what's on this device
+    if (!pending.length) applyRemote(d);
+    setSync("ok");
+  } catch(e) { syncing = false; setSync("off"); }
+}
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const rc = r => `var(--${r})`;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),1400); }
+const pct = (x,d=1) => (x*100).toFixed(d)+"%";
+const atLeastOne = (oneIn, packs) => 1-Math.pow(1-1/oneIn, packs);
+const countHave = list => list.filter(it=>S.have[it.k]).length;
+let SEQ = sequence(S.layout), POS = {};
+function rebuildSeq(){ SEQ = sequence(S.layout); POS = {}; SEQ.forEach((it,i)=>POS[it.k]=i); }
+const pages = () => Math.ceil(SEQ.length/PER_PAGE);
+function spotOf(k){ const i = POS[k]; if (i===undefined) return null; return {page:Math.floor(i/PER_PAGE)+1, slot:i%PER_PAGE+1, row:Math.floor((i%PER_PAGE)/COLS)+1, col:i%COLS+1}; }
+
+// ---------- Binder ----------
+function twoUp(){ return window.innerWidth >= 1000; }
+function renderBinder(){
+  const P = pages();
+  if (S.page > P) S.page = P;
+  const spread = $("spread"); spread.innerHTML="";
+  const two = twoUp();
+  let p = S.page;
+  if (two && p%2===0) p = p-1;
+  const show = two ? [p, p+1].filter(x=>x<=P) : [p];
+  show.forEach(pg=>{
+    const el = document.createElement("div"); el.className="page";
+    let own=0, tot=0;
+    for (let s=0; s<PER_PAGE; s++){
+      const it = SEQ[(pg-1)*PER_PAGE + s];
+      const b = document.createElement("button");
+      if (!it){ b.className="slot empty-pocket"; b.disabled=true; el.appendChild(b); continue; }
+      const c = CARDS[it.n-1], has = !!S.have[it.k];
+      tot++; if (has) own++;
+      b.className = "slot" + (has?" have":"") + (has && !BROKEN.has(it.n)?" pic":"") + (isHit(c.r)?" hit":"") + (it.v==="rev"?" rev":"") + (it.v==="sp"?" sp":"");
+      b.style.setProperty("--rc", rc(c.r));
+      const vt = verShort(it);
+      const art = has && !BROKEN.has(it.n) ? `<img class="art" src="${IMG(it.n)}" alt="${c.name}" loading="lazy" referrerpolicy="no-referrer" data-n="${it.n}">${it.v==="rev"?'<span class="sheen"></span>':''}` : "";
+      b.innerHTML = `${art}<span class="n">${pad(it.n)}</span>${has?'<span class="chk">✓</span>':''}${S.want[it.k]?'<span class="star">★</span>':''}<span class="nm">${c.name}</span><span class="tags"><span class="rb">${RAR[c.r].short}</span>${vt?`<span class="vt ${it.v==="sp"?"sp":""}">${vt}</span>`:""}</span>${S.extra[it.k]?`<span class="ex">+${S.extra[it.k]}</span>`:''}`;
+      const im = b.querySelector("img.art");
+      if (im) wireImg(im, it.n, () => { b.classList.remove("pic"); im.remove(); const sh=b.querySelector(".sheen"); if (sh) sh.remove(); });
+      b.onclick = () => { if (S.quick){ toggleHave(it.k); } else openCard(it.n, it.k); };
+      el.appendChild(b);
+    }
+    const lbl = document.createElement("div"); lbl.className="pnum";
+    lbl.textContent = `Page ${pg} · ${own}/${tot}`;
+    el.appendChild(lbl);
+    spread.appendChild(el);
+  });
+  const first = show[0], last = show[show.length-1];
+  $("pageLabel").textContent = show.length>1 ? `Pages ${first}–${last} of ${P}` : `Page ${first} of ${P}`;
+  $("prevBtn").disabled = first<=1; $("nextBtn").disabled = last>=P;
+  const dots = $("dots"); dots.innerHTML="";
+  for (let i=1;i<=P;i++){
+    const d=document.createElement("button"); d.textContent=i;
+    const slice = SEQ.slice((i-1)*PER_PAGE, i*PER_PAGE);
+    d.className = (show.includes(i)?"on":"") + (slice.every(it=>S.have[it.k])?" full":"");
+    d.onclick=()=>{ S.page=i; save(); renderBinder(); };
+    dots.appendChild(d);
+  }
+  document.querySelectorAll("#layoutSeg button").forEach(b=>b.classList.toggle("on", b.dataset.l===S.layout));
+  $("quickBtn").textContent = "Quick tap: " + (S.quick?"on":"off");
+  $("quickBtn").classList.toggle("on", S.quick);
+  const base = S.layout==="master"
+    ? "Master set: each reverse holo sits right after its regular card, and the 5 special prints are on the last page."
+    : "Set view: the 141 regular cards in number order.";
+  $("binderHint").innerHTML = (S.quick ? "Quick tap is on: tapping a pocket checks that version off or un-checks it." : "Tap a pocket to see every version of the card. Swipe left or right to flip pages.") + "<br>" + base;
+}
+function flip(dir){
+  const step = twoUp()?2:1;
+  let p = S.page; if (twoUp() && p%2===0) p--;
+  S.page = Math.min(Math.max(1, p + dir*step), pages()); save(); renderBinder();
+}
+$("prevBtn").onclick=()=>flip(-1); $("nextBtn").onclick=()=>flip(1);
+$("quickBtn").onclick=()=>{ S.quick=!S.quick; save(); renderBinder(); };
+document.querySelectorAll("#layoutSeg button").forEach(b=>b.onclick=()=>{ if (S.layout===b.dataset.l) return; S.layout=b.dataset.l; S.page=1; save(); rebuildSeq(); refresh(); });
+(function swipe(){
+  let x0=null,y0=null; const el=$("spread");
+  el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  el.addEventListener("touchend",e=>{ if(x0===null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) flip(dx<0?1:-1); x0=null; },{passive:true});
+})();
+
+// ---------- Card sheet ----------
+let openN = null, openFocus = null;
+function openCard(n, focusKey){
+  openN = n; openFocus = focusKey || String(n);
+  const c = CARDS[n-1], R = RAR[c.r];
+  const odds = R.one ? `1 in ${R.one.toLocaleString()}` : "Common pull";
+  const box = R.one ? pct(atLeastOne(R.one,36)) : "—";
+  const vers = versionsOf(n);
+  const rows = vers.map(it=>{
+    const has = !!S.have[it.k], sp = spotOf(it.k);
+    const where = sp ? `Page ${sp.page} · row ${sp.row}, col ${sp.col}` : `Not in the set-view binder`;
+    const desc = it.v==="sp" ? SPECIAL[n].src : it.v==="rev" ? "Foil on everything except the picture" : "";
+    return `<div class="ver ${it.k===openFocus?'focus':''}">
+      <div class="vh"><span class="badge ${it.v==='rev'?'foil':it.v==='sp'?'sp':''}" style="--rc:${rc(c.r)}">${it.v==="std"?R.short:verShort(it)}</span><div><b>${verLabel(it)}</b>${desc?`<small>${desc}</small>`:""}</div><div class="spot">${where}</div></div>
+      <div class="vb">
+        <button class="btn got ${has?'':'primary'}" data-act="have" data-k="${it.k}">${has?"✓ Have it":"Got it!"}</button>
+        <button class="btn sm" data-act="exm" data-k="${it.k}" aria-label="One fewer extra">−</button>
+        <span class="exn" title="Extras">${S.extra[it.k]?"+"+S.extra[it.k]:"0"}</span>
+        <button class="btn sm" data-act="exp" data-k="${it.k}" aria-label="One more extra">+</button>
+        <button class="btn sm" data-act="want" data-k="${it.k}" aria-label="Wishlist" style="color:var(--gold)">${S.want[it.k]?"★":"☆"}</button>
+      </div></div>`;
+  }).join("");
+  $("sheet").innerHTML = `
+    <div class="top">
+      <button class="mini" id="sMini" style="--rc:${rc(c.r)}" aria-label="Show full size">${BROKEN.has(n)?"":`<img src="${IMG(n)}" alt="${c.name}" referrerpolicy="no-referrer">`}</button>
+      <div>
+        <div class="sub">${pad(n)}/103 · ${R.name}</div>
+        <h3>${c.name}</h3>
+        <div class="sub">${vers.length===1?"1 version":vers.length+" versions"} to collect${NO_REV.has(n)?" (no reverse holo for this card)":""}</div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><span>Odds per pack</span><b>${odds}</b></div>
+      <div class="fact"><span>Chance in a 36-pack box</span><b>${box}</b></div>
+    </div>
+    ${NOTES[n]?`<p class="sub" style="margin:-4px 0 14px">${NOTES[n]}</p>`:""}
+    <div class="sub" style="margin-bottom:8px">Versions · the − / + buttons count extra copies for trading</div>
+    ${rows}
+    <div class="rowbtns" style="margin-top:6px"><button class="btn" id="sClose">Done</button></div>`;
+  $("scrim").classList.add("on");
+  $("sClose").onclick=closeSheet;
+  const mi = $("sMini").querySelector("img"); if (mi) wireImg(mi, n, () => mi.remove());
+  $("sMini").onclick=()=>{ if (!$("sMini").querySelector("img")) return; const z=$("zoom"); z.querySelector("img").src=IMG(n); z.classList.add("on"); };
+}
+$("sheet").addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const k = b.dataset.k, a = b.dataset.act;
+  if (a==="have") { toggleHave(k); }
+  else {
+    if (a==="exp") { S.extra[k]=(S.extra[k]||0)+1; S.have[k]=true; delete S.want[k]; }
+    if (a==="exm") { S.extra[k]=Math.max(0,(S.extra[k]||0)-1); if(!S.extra[k]) delete S.extra[k]; }
+    if (a==="want") { if(S.want[k]) delete S.want[k]; else S.want[k]=true; }
+    save(); queue(cardOp(k)); refresh();
+  }
+  openCard(openN, k);
+});
+$("zoom").onclick=()=>$("zoom").classList.remove("on");
+function closeSheet(){ $("scrim").classList.remove("on"); openN=null; }
+$("scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
+
+function toggleHave(k){
+  const it = BYKEY[k], c = CARDS[it.n-1];
+  if (S.have[k]) { delete S.have[k]; delete S.extra[k]; }
+  else {
+    S.have[k]=true; delete S.want[k];
+    const v = it.v==="std" ? "" : ` · ${verLabel(it)}`;
+    toast(isHit(c.r) ? `★ ${c.name} (${RAR[c.r].short})!` : `Added #${pad(it.n)} ${c.name}${v}`);
+  }
+  save(); queue(cardOp(k)); refresh();
+}
+
+// ---------- Checklist ----------
+(function initFilters(){
+  const f=$("fRarity"); f.innerHTML = `<option value="all">All rarities</option><option value="hits">Hits only (ex and up)</option>` + RORDER.map(r=>`<option value="${r}">${RAR[r].name}</option>`).join("");
+  ["q","fRarity","fOwn","fVer"].forEach(id=>$(id).addEventListener("input", renderList));
+})();
+function renderList(){
+  const q = $("q").value.trim().toLowerCase();
+  const fr = $("fRarity").value, fo = $("fOwn").value, fv = $("fVer").value;
+  const rows = ITEMS.slice().sort((a,b)=>a.n-b.n || VORD[a.v] - VORD[b.v]).filter(it=>{
+    const c = CARDS[it.n-1];
+    if (fv!=="all" && it.v!==fv) return false;
+    if (q && !(c.name.toLowerCase().includes(q) || pad(c.n).includes(q) || String(c.n)===q || (q.startsWith("rev") && it.v==="rev"))) return false;
+    if (fr==="hits" && !isHit(c.r)) return false;
+    if (fr!=="all" && fr!=="hits" && c.r!==fr) return false;
+    if (fo==="need" && S.have[it.k]) return false;
+    if (fo==="have" && !S.have[it.k]) return false;
+    if (fo==="extra" && !S.extra[it.k]) return false;
+    if (fo==="want" && !S.want[it.k]) return false;
+    return true;
+  });
+  $("listCount").textContent = `${rows.length} card${rows.length===1?"":"s"}`;
+  $("list").innerHTML = rows.map(it=>{
+    const c = CARDS[it.n-1], sp = spotOf(it.k);
+    const vt = it.v==="std" ? "" : `<span class="badge ${it.v==='rev'?'foil':'sp'}">${verShort(it)}</span>`;
+    return `<div class="row">
+      <button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button>
+      <span class="num">${pad(c.n)}</span>
+      <span class="name">${S.want[it.k]?'<span style="color:var(--gold)">★</span> ':''}${c.name}<small>${verLabel(it)}${sp?` · page ${sp.page}, slot ${sp.slot}`:""}${S.extra[it.k]?` · <span style="color:var(--gold)">+${S.extra[it.k]} extra</span>`:''}</small></span>
+      <span class="badges">${vt}<span class="badge" style="--rc:${rc(c.r)}">${RAR[c.r].short}</span></span>
+      <button class="more" data-o="${it.n}" data-k="${it.k}" aria-label="Details">›</button>
+    </div>`;
+  }).join("") || `<div class="row" style="grid-template-columns:1fr; color:var(--muted)">No cards match.</div>`;
+}
+$("list").addEventListener("click", e=>{
+  const t = e.target.closest("[data-t]"), o = e.target.closest("[data-o]");
+  if (t) toggleHave(t.dataset.t); else if (o) openCard(+o.dataset.o, o.dataset.k);
+});
+
+// ---------- Stats ----------
+function ring(id, idPct, frac){ $(id).setAttribute("stroke-dashoffset", 314.16*(1-frac)); $(idPct).textContent = Math.round(frac*100)+"%"; }
+function renderStats(){
+  const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
+  const h = countHave(std), all = countHave(ITEMS);
+  $("stHave").textContent = h; ring("ringArc","ringPct", h/TOTAL);
+  $("stMain").textContent = `Main set: ${countHave(std.filter(it=>it.n<=103))} / 103`;
+  $("stChase").textContent = `Secret rares: ${countHave(std.filter(it=>it.n>103))} / 38`;
+  $("stMaster").textContent = all; ring("ringArc2","ringPct2", all/ITEMS.length);
+  $("stRev").textContent = `Reverse holos: ${countHave(rev)} / ${rev.length}`;
+  $("stSp").textContent = `Special prints: ${countHave(sp)} / ${sp.length}`;
+  $("byRarity").innerHTML = RORDER.map(r=>{
+    const list = std.filter(it=>CARDS[it.n-1].r===r), got = countHave(list);
+    return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
+  }).join("") + `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`;
+  const need = std.filter(it=>it.n>103 && !S.have[it.k]);
+  $("chaseNeed").innerHTML = need.length ? need.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>${RAR[c.r].short}</i>${pad(c.n)} ${c.name}</button>`; }).join("") : `<span class="sub">All 38 secret rares collected. Amazing!</span>`;
+  $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
+  const ex = ITEMS.filter(it=>S.extra[it.k]);
+  $("extras").innerHTML = ex.length ? ex.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.extra[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">No extras yet. Add them from a card's details.</span>`;
+  $("packCount").textContent = S.packs;
+  $("packSpend").textContent = S.packs ? `About $${(S.packs*4.49).toFixed(2)} at MSRP ($4.49 a pack in a box or bundle).` : "";
+}
+$("v-stats").addEventListener("click", e=>{
+  const t=e.target.closest("[data-t]"), o=e.target.closest("[data-o]");
+  if (t) toggleHave(t.dataset.t); else if (o) openCard(+o.dataset.o, o.dataset.k);
+});
+$("packPlus").onclick=()=>{ S.packs++; save(); queue({op:"packs", packs:S.packs}); renderStats(); renderOdds(); };
+$("packMinus").onclick=()=>{ S.packs=Math.max(0,S.packs-1); save(); queue({op:"packs", packs:S.packs}); renderStats(); renderOdds(); };
+$("exportBtn").onclick=()=>{
+  const blob = new Blob([JSON.stringify({app:"delta-reign", saved:new Date().toISOString(), ...S},null,1)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`delta-reign-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+};
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.have) throw 0; S=Object.assign(S,{have:d.have||{},extra:d.extra||{},want:d.want||{},packs:d.packs||0,page:1}); save(); queue(replaceOp()); refresh(); toast("Backup restored"); }catch(err){ toast("That file isn't a Delta Reign backup"); } };
+  rd.readAsText(f); e.target.value="";
+};
+$("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist everywhere, including the Google Sheet? Export a backup first if you might want it back." : "Clear the whole checklist on this iPad? Export a backup first if you might want it back.")){ S=Object.assign(S,{have:{},extra:{},want:{},packs:0,page:1}); save(); queue(replaceOp()); refresh(); } };
+
+// ---------- Odds ----------
+(function initOdds(){
+  $("oddsTable").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
+    const R=RAR[r], cnt=CARDS.filter(c=>c.r===r).length;
+    return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span> ${R.name}</td><td class="r">${cnt}</td><td class="r">1 in ${R.any.toLocaleString()}</td><td class="r">1 in ${R.one.toLocaleString()}</td></tr>`;
+  }).join("");
+  $("calcCard").innerHTML = CARDS.filter(c=>isHit(c.r)).map(c=>`<option value="${c.n}">#${pad(c.n)} ${c.name} (${RAR[c.r].short})</option>`).join("");
+  $("calcCard").value = "138";
+  $("calcPacks").addEventListener("input", renderOdds);
+  $("calcCard").addEventListener("input", renderOdds);
+  document.querySelectorAll(".presets [data-p]").forEach(b=>b.onclick=()=>{ const v=b.dataset.p==="opened"?Math.max(1,S.packs):+b.dataset.p; $("calcPacks").max=Math.max(216,v); $("calcPacks").value=v; renderOdds(); });
+})();
+function renderOdds(){
+  const p = +$("calcPacks").value; $("calcPacksLbl").textContent = p;
+  $("calcTable").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
+    const R=RAR[r];
+    return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span></td><td class="r">${pct(atLeastOne(R.any,p))}</td><td class="r">${pct(atLeastOne(R.one,p))}</td><td class="r">${(p/R.any).toFixed(p/R.any<1?2:1)}</td></tr>`;
+  }).join("");
+  const c = CARDS[+$("calcCard").value-1], R=RAR[c.r];
+  const half = Math.ceil(Math.log(0.5)/Math.log(1-1/R.one));
+  $("calcCardOut").innerHTML = `${pct(atLeastOne(R.one,p))} chance in ${p} pack${p===1?"":"s"}<div class="sub" style="font-weight:500; margin-top:4px">For a 50/50 shot you'd need about ${half.toLocaleString()} packs (≈ $${(half*4.49).toLocaleString(undefined,{maximumFractionDigits:0})} at MSRP). ${S.have[String(c.n)]?"You already have this one!":""}</div>`;
+}
+
+// ---------- Nav ----------
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on", v.id==="v-"+b.dataset.v));
+  document.querySelector("main").scrollTop=0;
+  refresh();
+});
+function refresh(){
+  const master = S.layout==="master";
+  const list = master ? ITEMS : ITEMS.filter(it=>it.v==="std");
+  const h = countHave(list);
+  $("hdrCount").textContent = `${h} / ${list.length}`;
+  $("hdrBar").style.width = (h/list.length*100)+"%";
+  renderBinder(); renderList(); renderStats(); renderOdds();
+}
+rebuildSeq();
+let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(renderBinder,120); });
+if (API_URL) $("backupText").textContent = "Your checklist syncs to the Delta Reign Backend Google Sheet, so it's the same on every device. Changes made offline are saved here and sent when you're back online.";
+refresh();
+$("syncBtn").onclick = () => pull();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); });
+setInterval(() => { if (document.visibilityState === "visible" && !$("scrim").classList.contains("on")) pull(); }, 30000);
+pull(true);
+</script>
+</body>
+</html>
