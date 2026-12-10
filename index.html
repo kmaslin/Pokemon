@@ -180,6 +180,9 @@
   .rowbtns .btn{flex:1}
   .toast{position:fixed; left:50%; top:calc(74px + var(--safe-t)); transform:translateX(-50%) translateY(-20px); background:#0f2a20; border:1px solid var(--accent2); color:var(--accent); padding:10px 18px; border-radius:12px; font-weight:700; opacity:0; transition:all .25s; pointer-events:none; z-index:30}
   .toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+  /* pull-to-refresh (same as Maslinflix): swipe down on the header or toolbar */
+  .ptr{position:fixed;top:calc(var(--safe-t) + 0px);left:50%;transform:translateX(-50%) translateY(-60px);z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;opacity:0;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none}
+  .ptr .ptrico{display:inline-block;transition:transform .15s ease}
   .seg .short{display:none}
   /* Landscape on tablets and phones: slimmer header, toolbar and tab bar so the binder gets the height. */
   @media (orientation:landscape) and (max-height:900px){
@@ -829,6 +832,37 @@ $("syncBtn").onclick = () => pull();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); });
 setInterval(() => { if (document.visibilityState === "visible" && !$("scrim").classList.contains("on")) pull(); }, 30000);
 pull(true);
+
+// ---------- Pull to refresh: swipe down on the header or a toolbar (not on the binder pages) ----------
+(function(){
+  const zones=[document.querySelector('header'), ...document.querySelectorAll('.binder-top, .toolbar')].filter(Boolean);
+  const pill=document.createElement('div'); pill.className='ptr';
+  pill.innerHTML='<span class="ptrico">&#8595;</span><span class="ptrtxt">Pull to refresh</span>';
+  document.body.appendChild(pill);
+  const TH=70; let startY=0, startX=0, pulling=false, dy=0;
+  zones.forEach(z=>z.addEventListener('touchstart',e=>{
+    const t=e.target;
+    if(e.touches.length!==1 || (t.closest && t.closest('input,textarea,select,.dots'))){ pulling=false; return; }
+    startY=e.touches[0].clientY; startX=e.touches[0].clientX; pulling=true; dy=0;
+  },{passive:true}));
+  window.addEventListener('touchmove',e=>{ if(!pulling) return;
+    dy=e.touches[0].clientY-startY; const dx=Math.abs(e.touches[0].clientX-startX);
+    if(dy>0 && dy>dx){ const p=Math.min(dy,90); pill.style.transform='translateX(-50%) translateY('+p+'px)'; pill.style.opacity=String(Math.min(1,dy/TH));
+      pill.querySelector('.ptrtxt').textContent = dy>TH ? 'Release to refresh' : 'Pull to refresh';
+      pill.querySelector('.ptrico').style.transform = dy>TH ? 'rotate(180deg)' : 'rotate(0deg)'; }
+    else pill.style.opacity='0';
+  },{passive:true});
+  window.addEventListener('touchend',()=>{ if(!pulling) return; pulling=false;
+    if(dy>TH){
+      pill.querySelector('.ptrtxt').textContent='Refreshing…'; pill.querySelector('.ptrico').textContent='⟳';
+      pill.style.transform='translateX(-50%) translateY(60px)'; pill.style.opacity='1';
+      // send any unsynced changes first, then reload (also picks up a new version of the app)
+      const go=()=>location.reload();
+      if (API_URL && pending.length) { flush().finally(()=>setTimeout(go,300)); setTimeout(go,4000); } else go();
+    } else { pill.style.transform='translateX(-50%) translateY(-60px)'; pill.style.opacity='0'; }
+    dy=0;
+  });
+})();
 </script>
 </body>
 </html>
