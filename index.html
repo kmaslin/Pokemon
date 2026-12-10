@@ -201,6 +201,9 @@
   .viewonly .cb{pointer-events:none}
   .viewonly .packhint{display:none}
   .ver .vstat{font-size:15px; padding:4px 2px}
+  .ver .trow{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--muted)}
+  .ver .trow span{flex:1}
+  .ver .trow .btn:disabled{opacity:.4}
   .seg .short{display:none}
   /* Landscape on tablets and phones: slimmer header, toolbar and tab bar so the binder gets the height. */
   @media (orientation:landscape) and (max-height:900px){
@@ -267,6 +270,7 @@
         <option value="have">Have</option>
         <option value="extra">Extras (trade)</option>
         <option value="want">Wishlist ★</option>
+        <option value="traded">Traded away</option>
       </select>
       <span class="count" id="listCount"></span>
     </div>
@@ -303,11 +307,10 @@
       <div class="card">
         <h2>Packs opened</h2>
         <div class="counter">
-          <button class="iconbtn" id="packMinus">−</button>
           <div class="bignum" id="packCount">0</div>
-          <button class="iconbtn" id="packPlus">+</button>
-          <div class="sub packhint" style="flex:1">Tap + each time you open a pack. The Odds tab uses this number.</div>
+          <div class="sub" style="flex:1">Estimated from the cards you've entered: each pack has 10 cards (4 commons, 3 uncommons, 1 rare, 2 reverse holos).</div>
         </div>
+        <div class="sub" id="packHealth" style="margin-top:12px"></div>
         <div class="sub" id="packSpend" style="margin-top:14px"></div>
       </div>
       <div class="card">
@@ -325,6 +328,11 @@
       <div class="card">
         <h2>Trade pile (extras)</h2>
         <div class="chips" id="extras"></div>
+      </div>
+      <div class="card">
+        <h2>Traded away</h2>
+        <div class="sub" id="tradedTotal" style="margin-bottom:8px"></div>
+        <div class="chips" id="tradedList"></div>
       </div>
       <div class="card" id="backupCard">
         <h2>Backup</h2>
@@ -508,7 +516,7 @@ function sequence(layout){
 const VIEW = new URLSearchParams(location.search).has("view");
 if (VIEW) document.documentElement.classList.add("viewonly");
 const KEY = VIEW ? "deltaReign.view" : "deltaReign.v1";
-let S = {have:{}, extra:{}, want:{}, packs:0, page:1, quick:false, layout:"master", images:{}};
+let S = {have:{}, extra:{}, want:{}, traded:{}, packs:0, page:1, quick:false, layout:"master", images:{}};
 try { const saved = JSON.parse(localStorage.getItem(KEY)||"null"); if (saved) S = Object.assign(S, saved); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -527,8 +535,8 @@ function setSync(state){
   b.className = "sync " + (state||"");
   b.querySelector("span").textContent = {ok:"Synced", busy:"Syncing…", off:"Offline — will sync", local:"Local only", locked:"Locked — tap to unlock"}[state] || "Local only";
 }
-const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k]});
-const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, packs:S.packs});
+const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k], traded:(S.traded||{})[k]||0});
+const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, traded:S.traded||{}, packs:S.packs});
 function queue(op){
   if (VIEW) return; // view-only never writes
   if (!API_URL) return;
@@ -537,6 +545,7 @@ function queue(op){
 }
 function applyRemote(d){
   S.have = d.have||{}; S.extra = d.extra||{}; S.want = d.want||{}; S.packs = d.packs||0;
+  if (d.traded) S.traded = d.traded; // older backends don't send it; keep what this device has
   if (d.images && JSON.stringify(d.images) !== JSON.stringify(S.images||{})) {
     S.images = d.images; for (const k in IMGTRY) delete IMGTRY[k]; BROKEN.clear();
   }
@@ -594,6 +603,39 @@ let SEQ = sequence(S.layout), POS = {};
 function rebuildSeq(){ SEQ = sequence(S.layout); POS = {}; SEQ.forEach((it,i)=>POS[it.k]=i); }
 const pages = () => Math.ceil(SEQ.length/PER_PAGE);
 function spotOf(k){ const i = POS[k]; if (i===undefined) return null; return {page:Math.floor(i/PER_PAGE)+1, slot:i%PER_PAGE+1, row:Math.floor((i%PER_PAGE)/COLS)+1, col:i%COLS+1}; }
+
+
+// ---------- Pulls and estimated packs opened ----------
+// Every copy you pulled = in the binder (1) + extras on hand + copies traded away.
+const copies = it => (S.have[it.k] ? 1 : 0) + (S.extra[it.k] || 0) + ((S.traded||{})[it.k] || 0);
+const tally = pred => ITEMS.filter(pred).reduce((s,it)=>s+copies(it), 0);
+const ofRarity = r => it => it.v==="std" && CARDS[it.n-1].r===r;
+// A pack is 10 cards: 4 commons, 3 uncommons, 1 rare slot, 2 reverse-holo slots (the 2nd can be an IR or better).
+function packSlots(){
+  return [
+    {name:"Commons", short:"commons", per:4, got:tally(ofRarity("C"))},
+    {name:"Uncommons", short:"uncommons", per:3, got:tally(ofRarity("U"))},
+    {name:"Rare slot (Rare, RR, UR, gold)", short:"rares or ex cards", per:1, got:tally(ofRarity("R"))+tally(ofRarity("DR"))+tally(ofRarity("UR"))+tally(ofRarity("MHR"))},
+    {name:"Reverse holo slots (incl. IR, SIR)", short:"reverse holos", per:2, got:tally(it=>it.v==="rev")+tally(ofRarity("IR"))+tally(ofRarity("SIR"))},
+  ];
+}
+// Estimate packs from the slots: the middle of the four per-slot estimates, so one slot that's
+// short (cards not entered yet) or long (a miscount) doesn't throw it off.
+function packEstimate(){
+  const slots = packSlots();
+  const e = slots.map(s=>s.got/s.per).sort((a,b)=>a-b);
+  const packs = Math.round((e[1]+e[2])/2);
+  slots.forEach(s=>{ s.exp = s.per*packs; s.diff = s.got - s.exp; });
+  const special = tally(it=>it.v==="sp");
+  const total = slots.reduce((t,s)=>t+s.got,0) + special;
+  return {packs, slots, total, special};
+}
+function missingHint(est){
+  const short = est.slots.filter(s=>s.diff <= -2);   // a single card off is just normal pack variation
+  if (!est.packs) return "";
+  if (!short.length) return "Everything you've entered fits that many packs. Nothing looks missing.";
+  return "Looks like you might be missing: " + short.map(s=>`about ${-s.diff} ${s.short}`).join(", ") + ". Cards may not be entered yet, or duplicates not added as extras.";
+}
 
 // ---------- Binder ----------
 // Two pages side by side (like an open binder) when the screen is wide and in landscape, e.g. iPad mini turned sideways.
@@ -710,7 +752,7 @@ function openCard(n, focusKey){
         <span class="exn" title="Extras">${S.extra[it.k]?"+"+S.extra[it.k]:"0"}</span>
         <button class="btn sm" data-act="exp" data-k="${it.k}" aria-label="One more extra">+</button>
         <button class="btn sm" data-act="want" data-k="${it.k}" aria-label="Wishlist" style="color:var(--gold)">${S.want[it.k]?"★":"☆"}</button>
-      </div>`}</div>`;
+      </div>`}${(has || S.extra[it.k] || (S.traded||{})[it.k]) ? `<div class="trow"><span>Traded away: <b>${(S.traded||{})[it.k]||0}</b></span>${VIEW ? "" : `<button class="btn sm" data-act="trade" data-k="${it.k}" ${(has||S.extra[it.k])?"":"disabled"}>Traded one</button>${(S.traded||{})[it.k] ? `<button class="btn sm" data-act="untrade" data-k="${it.k}">Undo</button>` : ""}`}</div>` : ""}</div>`;
   }).join("");
   $("sheet").innerHTML = `
     <div class="top">
@@ -742,6 +784,18 @@ $("sheet").addEventListener("click", e=>{
     if (a==="exp") { S.extra[k]=(S.extra[k]||0)+1; S.have[k]=true; delete S.want[k]; }
     if (a==="exm") { S.extra[k]=Math.max(0,(S.extra[k]||0)-1); if(!S.extra[k]) delete S.extra[k]; }
     if (a==="want") { if(S.want[k]) delete S.want[k]; else S.want[k]=true; }
+    if (a==="trade") { // a spare goes first; if there are none, the binder copy goes
+      S.traded = S.traded||{};
+      if (S.extra[k]) { S.extra[k]--; if (!S.extra[k]) delete S.extra[k]; }
+      else if (S.have[k]) delete S.have[k];
+      else return;
+      S.traded[k] = (S.traded[k]||0) + 1; toast("Marked as traded. It still counts as your pull");
+    }
+    if (a==="untrade") { // got it back: refill the binder pocket first, otherwise it's a spare
+      S.traded = S.traded||{}; if (!S.traded[k]) return;
+      S.traded[k]--; if (!S.traded[k]) delete S.traded[k];
+      if (!S.have[k]) S.have[k]=true; else S.extra[k]=(S.extra[k]||0)+1;
+    }
     save(); queue(cardOp(k)); refresh();
   }
   openCard(openN, k);
@@ -780,6 +834,7 @@ function renderList(){
     if (fo==="have" && !S.have[it.k]) return false;
     if (fo==="extra" && !S.extra[it.k]) return false;
     if (fo==="want" && !S.want[it.k]) return false;
+    if (fo==="traded" && !(S.traded||{})[it.k]) return false;
     return true;
   });
   $("listCount").textContent = `${rows.length} card${rows.length===1?"":"s"}`;
@@ -820,15 +875,19 @@ function renderStats(){
   $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   const ex = ITEMS.filter(it=>S.extra[it.k]);
   $("extras").innerHTML = ex.length ? ex.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.extra[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">No extras yet. Add them from a card's details.</span>`;
-  $("packCount").textContent = S.packs;
-  $("packSpend").textContent = S.packs ? `About $${(S.packs*PACK_PRICE).toFixed(2)} spent, at $${PACK_PRICE.toFixed(2)} a pack (Delta Reign booster box market price).` : "";
+  const est = packEstimate();
+  $("packCount").textContent = est.packs ? "≈ " + est.packs : "0";
+  $("packHealth").textContent = missingHint(est);
+  $("packSpend").textContent = est.packs ? `About $${(est.packs*PACK_PRICE).toFixed(2)} spent, at $${PACK_PRICE.toFixed(2)} a pack (Delta Reign booster box market price).` : "";
+  const tr = ITEMS.filter(it=>(S.traded||{})[it.k]);
+  const trTotal = tr.reduce((s,it)=>s+S.traded[it.k],0);
+  $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
+  $("tradedTotal").textContent = trTotal ? `${trTotal} card${trTotal===1?"":"s"} traded away. ${trTotal===1?"It still counts as your pull.":"They still count as your pulls."}` : "";
 }
 $("v-stats").addEventListener("click", e=>{
   const t=e.target.closest("[data-t]"), o=e.target.closest("[data-o]");
   if (t) toggleHave(t.dataset.t); else if (o) openCard(+o.dataset.o, o.dataset.k);
 });
-$("packPlus").onclick=()=>{ S.packs++; save(); queue({op:"packs", packs:S.packs}); renderStats(); renderOdds(); };
-$("packMinus").onclick=()=>{ S.packs=Math.max(0,S.packs-1); save(); queue({op:"packs", packs:S.packs}); renderStats(); renderOdds(); };
 $("exportBtn").onclick=()=>{
   const blob = new Blob([JSON.stringify({app:"delta-reign", saved:new Date().toISOString(), ...S},null,1)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`delta-reign-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
@@ -837,10 +896,10 @@ $("exportBtn").onclick=()=>{
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
-  const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.have) throw 0; S=Object.assign(S,{have:d.have||{},extra:d.extra||{},want:d.want||{},packs:d.packs||0,page:1}); save(); queue(replaceOp()); refresh(); toast("Backup restored"); }catch(err){ toast("That file isn't a Delta Reign backup"); } };
+  const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.have) throw 0; S=Object.assign(S,{have:d.have||{},extra:d.extra||{},want:d.want||{},traded:d.traded||{},packs:d.packs||0,page:1}); save(); queue(replaceOp()); refresh(); toast("Backup restored"); }catch(err){ toast("That file isn't a Delta Reign backup"); } };
   rd.readAsText(f); e.target.value="";
 };
-$("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist everywhere, including the Google Sheet? Export a backup first if you might want it back." : "Clear the whole checklist on this iPad? Export a backup first if you might want it back.")){ S=Object.assign(S,{have:{},extra:{},want:{},packs:0,page:1}); save(); queue(replaceOp()); refresh(); } };
+$("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist everywhere, including the Google Sheet? Export a backup first if you might want it back." : "Clear the whole checklist on this iPad? Export a backup first if you might want it back.")){ S=Object.assign(S,{have:{},extra:{},want:{},traded:{},packs:0,page:1}); save(); queue(replaceOp()); refresh(); } };
 
 // ---------- Odds ----------
 (function initOdds(){
@@ -852,7 +911,7 @@ $("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist ever
   $("calcCard").value = "138";
   $("calcPacks").addEventListener("input", renderOdds);
   $("calcCard").addEventListener("input", renderOdds);
-  document.querySelectorAll(".presets [data-p]").forEach(b=>b.onclick=()=>{ const v=b.dataset.p==="opened"?Math.max(1,S.packs):+b.dataset.p; $("calcPacks").max=Math.max(216,v); $("calcPacks").value=v; renderOdds(); });
+  document.querySelectorAll(".presets [data-p]").forEach(b=>b.onclick=()=>{ const v=b.dataset.p==="opened"?Math.max(1,packEstimate().packs):+b.dataset.p; $("calcPacks").max=Math.max(216,v); $("calcPacks").value=v; renderOdds(); });
 })();
 function renderOdds(){
   const p = +$("calcPacks").value; $("calcPacksLbl").textContent = p;
@@ -867,17 +926,13 @@ function renderOdds(){
 
 
 // ---------- Your pulls vs. the odds ----------
-// Copies you've entered = checked off (1) + extras, for every version of a card.
-const copies = it => (S.have[it.k] ? 1 : 0) + (S.extra[it.k] || 0);
-const tally = pred => ITEMS.filter(pred).reduce((s,it)=>s+copies(it), 0);
 function renderLuck(){
-  const P = S.packs || 0;
-  const reg = it => it.v==="std", rar = r => it => reg(it) && CARDS[it.n-1].r===r;
+  const est = packEstimate(), P = est.packs;
   if (!P) {
-    $("luckIntro").textContent = "Tap + under Packs opened on the Stats tab each time you open a pack, and this compares what you've entered with what the odds predict.";
+    $("luckIntro").textContent = "Start checking off cards and this compares what you've pulled with what the odds predict.";
     $("luckHits").innerHTML = $("luckSlots").innerHTML = ""; $("luckNote").textContent = ""; return;
   }
-  $("luckIntro").textContent = `Based on ${P} pack${P===1?"":"s"} opened and every copy you've entered (checked-off cards plus extras).`;
+  $("luckIntro").textContent = `About ${P} pack${P===1?"":"s"} opened, estimated from the ${est.total} cards you've entered (binder, extras and traded).`;
   const fmtRate = (n) => n ? `1 in ${(P/n).toFixed(P/n<10?1:0)}` : "none yet";
   const verdict = (got, exp) => {
     if (exp < 0.5) return got>0 ? '<span style="color:var(--gold)">lucky!</span>' : '<span class="sub">on track</span>';
@@ -885,26 +940,13 @@ function renderLuck(){
     return r>=1.25 ? '<span style="color:var(--gold)">lucky</span>' : r<=0.75 ? '<span style="color:#fca5a5">unlucky</span>' : '<span style="color:var(--accent)">on track</span>';
   };
   $("luckHits").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
-    const R=RAR[r], got=tally(rar(r)), exp=P/R.any;
+    const R=RAR[r], got=tally(ofRarity(r)), exp=P/R.any;
     return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span> ${verdict(got,exp)}</td><td class="r">${exp.toFixed(exp<1?2:1)}</td><td class="r"><b>${got}</b></td><td class="r">1 in ${R.any.toLocaleString()}</td><td class="r">${fmtRate(got)}</td></tr>`;
   }).join("");
-  // A pack is 10 cards: 4 commons, 3 uncommons, 1 rare slot, 2 reverse-holo slots (the 2nd can be an Illustration Rare or better)
-  const slots = [
-    ["Commons", 4, tally(rar("C"))],
-    ["Uncommons", 3, tally(rar("U"))],
-    ["Rare slot (Rare, RR, UR, gold)", 1, tally(rar("R"))+tally(rar("DR"))+tally(rar("UR"))+tally(rar("MHR"))],
-    ["Reverse holo slots (incl. IR, SIR)", 2, tally(it=>it.v==="rev")+tally(rar("IR"))+tally(rar("SIR"))],
-  ];
-  const tot = slots.reduce((s,x)=>s+x[2],0) + tally(it=>it.v==="sp");
-  $("luckSlots").innerHTML = slots.map(([name,per,got])=>{
-    const exp=per*P, d=got-exp;
-    return `<tr><td>${name}</td><td class="r">${exp}</td><td class="r"><b>${got}</b></td><td class="r">${d===0?'<span style="color:var(--accent)">✓</span>':`<span class="sub">${d>0?"+":""}${d}</span>`}</td></tr>`;
-  }).join("") + `<tr><td><b>All cards</b></td><td class="r"><b>${P*10}</b></td><td class="r"><b>${tot}</b></td><td class="r">${tot===P*10?'<span style="color:var(--accent)">✓</span>':`<span class="sub">${tot>P*10?"+":""}${tot-P*10}</span>`}</td></tr>`;
-  const miss = P*10 - tot;
-  $("luckNote").textContent = miss>0
-    ? `You've entered ${miss} fewer card${miss===1?"":"s"} than ${P} packs hold. Some duplicates may not be added as extras yet, or the packs-opened count is a little high.`
-    : miss<0 ? `You've entered ${-miss} more card${miss===-1?"":"s"} than ${P} packs hold. Cards from other products (promos, Build & Battle) or a low packs count would explain it.`
-    : "Every card from your packs is accounted for.";
+  const mark = d => d===0 ? '<span style="color:var(--accent)">✓</span>' : `<span class="sub">${d>0?"+":""}${d}</span>`;
+  $("luckSlots").innerHTML = est.slots.map(s=>`<tr><td>${s.name}</td><td class="r">${s.exp}</td><td class="r"><b>${s.got}</b></td><td class="r">${mark(s.diff)}</td></tr>`).join("")
+    + `<tr><td><b>All cards</b></td><td class="r"><b>${P*10}</b></td><td class="r"><b>${est.total}</b></td><td class="r">${mark(est.total-P*10)}</td></tr>`;
+  $("luckNote").textContent = missingHint(est) + (est.special ? ` (${est.special} special print${est.special===1?"":"s"} from other products included.)` : "");
 }
 
 // ---------- Nav ----------
