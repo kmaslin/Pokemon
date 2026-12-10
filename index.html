@@ -898,9 +898,15 @@ $("pwUndo").onclick = undoPending;
 function renderPwRow(){
   if (!API_URL || VIEW) { $("pwRow").style.display="none"; return; }
   $("pwRow").innerHTML = FAMILY_PW
-    ? '<span>🔒 Family password saved on this device</span><button class="btn sm" id="pwChange">Change</button>'
+    ? '<span>🔒 Family password saved on this device</span><button class="btn sm" id="pwChange">Change</button><button class="btn sm danger" id="pwForget">Forget on this device</button>'
     : '<span>Family password not entered on this device</span><button class="btn sm" id="pwChange">Enter</button>';
   $("pwChange").onclick = () => openPw(false);
+  const f = $("pwForget");
+  if (f) f.onclick = () => {
+    if (!confirm("Forget the family password on this device? It will need the password again before it can change the checklist.")) return;
+    FAMILY_PW = ""; try { localStorage.removeItem(PW_KEY); } catch(e){}
+    renderPwRow(); toast("Password forgotten on this device");
+  };
 }
 renderPwRow();
 
