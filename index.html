@@ -155,6 +155,8 @@
   th{color:var(--muted); font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px}
   td.r,th.r{text-align:right; font-variant-numeric:tabular-nums}
   input[type=range]{width:100%; accent-color:var(--accent)}
+  .luck td{white-space:nowrap}
+  @media (max-width:600px){ .luck th:nth-child(4), .luck td:nth-child(4){display:none} .luck th,.luck td{padding:9px 5px} }
   .note{color:var(--muted); font-size:13px; line-height:1.45; margin-top:12px}
   .presets{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px}
 
@@ -340,6 +342,25 @@
 
   <!-- ODDS -->
   <section class="view" id="v-odds">
+      <div class="card" style="margin-bottom:16px">
+        <h2>Your pulls vs. the odds</h2>
+        <div class="sub" id="luckIntro" style="margin-bottom:10px"></div>
+        <div class="grid2" style="gap:18px">
+          <div>
+            <table class="luck">
+              <thead><tr><th>Hits</th><th class="r">Expected</th><th class="r">You pulled</th><th class="r">Odds</th><th class="r">Your rate</th></tr></thead>
+              <tbody id="luckHits"></tbody>
+            </table>
+          </div>
+          <div>
+            <table>
+              <thead><tr><th>Pack slots</th><th class="r">Expected</th><th class="r">Entered</th><th class="r"></th></tr></thead>
+              <tbody id="luckSlots"></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="note" id="luckNote"></p>
+      </div>
     <div class="grid2">
       <div class="card">
         <h2>Pull rates per pack</h2>
@@ -844,6 +865,48 @@ function renderOdds(){
   $("calcCardOut").innerHTML = `${pct(atLeastOne(R.one,p))} chance in ${p} pack${p===1?"":"s"}<div class="sub" style="font-weight:500; margin-top:4px">For a 50/50 shot you'd need about ${half.toLocaleString()} packs (≈ $${(half*PACK_PRICE).toLocaleString(undefined,{maximumFractionDigits:0})} at $${PACK_PRICE.toFixed(2)} a pack). ${S.have[String(c.n)]?"You already have this one!":""}</div>`;
 }
 
+
+// ---------- Your pulls vs. the odds ----------
+// Copies you've entered = checked off (1) + extras, for every version of a card.
+const copies = it => (S.have[it.k] ? 1 : 0) + (S.extra[it.k] || 0);
+const tally = pred => ITEMS.filter(pred).reduce((s,it)=>s+copies(it), 0);
+function renderLuck(){
+  const P = S.packs || 0;
+  const reg = it => it.v==="std", rar = r => it => reg(it) && CARDS[it.n-1].r===r;
+  if (!P) {
+    $("luckIntro").textContent = "Tap + under Packs opened on the Stats tab each time you open a pack, and this compares what you've entered with what the odds predict.";
+    $("luckHits").innerHTML = $("luckSlots").innerHTML = ""; $("luckNote").textContent = ""; return;
+  }
+  $("luckIntro").textContent = `Based on ${P} pack${P===1?"":"s"} opened and every copy you've entered (checked-off cards plus extras).`;
+  const fmtRate = (n) => n ? `1 in ${(P/n).toFixed(P/n<10?1:0)}` : "none yet";
+  const verdict = (got, exp) => {
+    if (exp < 0.5) return got>0 ? '<span style="color:var(--gold)">lucky!</span>' : '<span class="sub">on track</span>';
+    const r = got/exp;
+    return r>=1.25 ? '<span style="color:var(--gold)">lucky</span>' : r<=0.75 ? '<span style="color:#fca5a5">unlucky</span>' : '<span style="color:var(--accent)">on track</span>';
+  };
+  $("luckHits").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
+    const R=RAR[r], got=tally(rar(r)), exp=P/R.any;
+    return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span> ${verdict(got,exp)}</td><td class="r">${exp.toFixed(exp<1?2:1)}</td><td class="r"><b>${got}</b></td><td class="r">1 in ${R.any.toLocaleString()}</td><td class="r">${fmtRate(got)}</td></tr>`;
+  }).join("");
+  // A pack is 10 cards: 4 commons, 3 uncommons, 1 rare slot, 2 reverse-holo slots (the 2nd can be an Illustration Rare or better)
+  const slots = [
+    ["Commons", 4, tally(rar("C"))],
+    ["Uncommons", 3, tally(rar("U"))],
+    ["Rare slot (Rare, RR, UR, gold)", 1, tally(rar("R"))+tally(rar("DR"))+tally(rar("UR"))+tally(rar("MHR"))],
+    ["Reverse holo slots (incl. IR, SIR)", 2, tally(it=>it.v==="rev")+tally(rar("IR"))+tally(rar("SIR"))],
+  ];
+  const tot = slots.reduce((s,x)=>s+x[2],0) + tally(it=>it.v==="sp");
+  $("luckSlots").innerHTML = slots.map(([name,per,got])=>{
+    const exp=per*P, d=got-exp;
+    return `<tr><td>${name}</td><td class="r">${exp}</td><td class="r"><b>${got}</b></td><td class="r">${d===0?'<span style="color:var(--accent)">✓</span>':`<span class="sub">${d>0?"+":""}${d}</span>`}</td></tr>`;
+  }).join("") + `<tr><td><b>All cards</b></td><td class="r"><b>${P*10}</b></td><td class="r"><b>${tot}</b></td><td class="r">${tot===P*10?'<span style="color:var(--accent)">✓</span>':`<span class="sub">${tot>P*10?"+":""}${tot-P*10}</span>`}</td></tr>`;
+  const miss = P*10 - tot;
+  $("luckNote").textContent = miss>0
+    ? `You've entered ${miss} fewer card${miss===1?"":"s"} than ${P} packs hold. Some duplicates may not be added as extras yet, or the packs-opened count is a little high.`
+    : miss<0 ? `You've entered ${-miss} more card${miss===-1?"":"s"} than ${P} packs hold. Cards from other products (promos, Build & Battle) or a low packs count would explain it.`
+    : "Every card from your packs is accounted for.";
+}
+
 // ---------- Nav ----------
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on", x===b));
@@ -857,7 +920,7 @@ function refresh(){
   const h = countHave(list);
   $("hdrCount").textContent = `${h} / ${list.length}`;
   $("hdrBar").style.width = (h/list.length*100)+"%";
-  renderBinder(); renderList(); renderStats(); renderOdds();
+  renderBinder(); renderList(); renderStats(); renderOdds(); renderLuck();
 }
 rebuildSeq();
 let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(renderBinder,120); });
