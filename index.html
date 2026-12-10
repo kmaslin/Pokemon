@@ -40,6 +40,7 @@
   .prog b{font-variant-numeric:tabular-nums; font-size:15px; white-space:nowrap}
   .sync{display:flex; align-items:center; gap:7px; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:7px 12px; font-size:13px; font-weight:600; color:var(--muted); white-space:nowrap}
   .sync i{width:9px; height:9px; border-radius:50%; background:#64748b}
+  .sync.locked i{background:var(--gold)} .sync.locked{color:#fde68a}
   .sync.ok i{background:var(--accent)} .sync.busy i{background:var(--gold); animation:pulse 1s infinite} .sync.off i{background:#f87171}
   @keyframes pulse{50%{opacity:.3}}
   main{flex:1; overflow:auto; -webkit-overflow-scrolling:touch; position:relative}
@@ -328,6 +329,7 @@
           <button class="btn danger" id="resetBtn">Reset</button>
         </div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
     </div>
   </section>
@@ -377,6 +379,12 @@
 </nav>
 
 <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="scrim" id="pwScrim"><div class="sheet" style="max-width:440px">
+  <h3 style="margin:0 0 6px">Family password</h3>
+  <p class="sub" id="pwMsg" style="margin:0 0 14px">Changes to the checklist need the family password. You only enter it once on this device.</p>
+  <input class="search" id="pwInput" type="password" autocomplete="current-password" placeholder="Family password" style="width:100%; margin-bottom:12px">
+  <div class="rowbtns"><button class="btn" id="pwCancel">Not now</button><button class="btn primary" id="pwSave">Unlock</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <div class="zoom" id="zoom"><img alt="" referrerpolicy="no-referrer"></div>
 
@@ -485,10 +493,13 @@ let pending = [];
 try { pending = JSON.parse(localStorage.getItem(KEY+".pending")||"[]"); } catch(e){}
 function savePending(){ try { localStorage.setItem(KEY+".pending", JSON.stringify(pending)); } catch(e){} }
 let syncing = false, retryT = null;
+const PW_KEY = "deltaReign.familyPassword";
+let FAMILY_PW = ""; try { FAMILY_PW = localStorage.getItem(PW_KEY) || ""; } catch(e){}
+let pwAsked = false;
 function setSync(state){
   const b = document.getElementById("syncBtn"); if (!b) return;
   b.className = "sync " + (state||"");
-  b.querySelector("span").textContent = {ok:"Synced", busy:"Syncing…", off:"Offline — will sync", local:"Local only"}[state] || "Local only";
+  b.querySelector("span").textContent = {ok:"Synced", busy:"Syncing…", off:"Offline — will sync", local:"Local only", locked:"Locked — tap to unlock"}[state] || "Local only";
 }
 const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k]});
 const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, packs:S.packs});
@@ -511,8 +522,11 @@ async function flush(){
   const ops = pending.slice();
   let ok = false;
   try {
-    const r = await fetch(API_URL, {method:"POST", body:JSON.stringify({op:"batch", ops})});
+    const r = await fetch(API_URL, {method:"POST", body:JSON.stringify({op:"batch", ops, key:FAMILY_PW})});
     const d = await r.json();
+    if (d.locked) { // the sheet wants the family password; keep the changes here until it's entered
+      syncing = false; setSync("locked"); if (!pwAsked) { pwAsked = true; openPw(true); } return;
+    }
     if (!d.ok) throw new Error(d.error||"sync failed");
     pending = pending.slice(ops.length); savePending();
     if (!pending.length) applyRemote(d);
@@ -832,10 +846,37 @@ rebuildSeq();
 let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(renderBinder,120); });
 if (API_URL) $("backupText").textContent = "Your checklist syncs to the Delta Reign Backend Google Sheet, so it's the same on every device. Changes made offline are saved here and sent when you're back online.";
 refresh();
-$("syncBtn").onclick = () => pull();
+$("syncBtn").onclick = () => { if ($("syncBtn").classList.contains("locked")) openPw(true); else pull(); };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); });
 setInterval(() => { if (document.visibilityState === "visible" && !$("scrim").classList.contains("on")) pull(); }, 30000);
 pull(true);
+
+// ---------- Family password ----------
+function openPw(fromLock){
+  $("pwMsg").textContent = fromLock && FAMILY_PW
+    ? "That password didn't work, so your changes are waiting on this device. Enter the current family password."
+    : "Changes to the checklist need the family password. You only enter it once on this device.";
+  $("pwInput").value = ""; $("pwScrim").classList.add("on"); setTimeout(()=>$("pwInput").focus(), 50);
+}
+function closePw(){ $("pwScrim").classList.remove("on"); }
+function savePw(){
+  const v = $("pwInput").value.trim(); if (!v) return;
+  FAMILY_PW = v; try { localStorage.setItem(PW_KEY, v); } catch(e){}
+  closePw(); renderPwRow(); pwAsked = false;
+  if (pending.length) flush(); else pull();
+}
+$("pwSave").onclick = savePw;
+$("pwInput").addEventListener("keydown", e=>{ if (e.key==="Enter") savePw(); });
+$("pwCancel").onclick = closePw;
+$("pwScrim").addEventListener("click", e=>{ if (e.target.id==="pwScrim") closePw(); });
+function renderPwRow(){
+  if (!API_URL || VIEW) { $("pwRow").style.display="none"; return; }
+  $("pwRow").innerHTML = FAMILY_PW
+    ? '<span>🔒 Family password saved on this device</span><button class="btn sm" id="pwChange">Change</button>'
+    : '<span>Family password not entered on this device</span><button class="btn sm" id="pwChange">Enter</button>';
+  $("pwChange").onclick = () => openPw(false);
+}
+renderPwRow();
 
 // ---------- Pull to refresh: swipe down on the header or a toolbar (not on the binder pages) ----------
 (function(){
