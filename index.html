@@ -51,7 +51,11 @@
   nav button.on{color:var(--accent)}
 
   /* Binder */
-  .binder-top{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap}
+  .binder-top{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:nowrap}
+  .pager{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:8px}
+  .pager .dots{flex:0 1 auto; min-width:0; margin:0}
+  .binder-top .iconbtn{width:40px; height:40px; flex:none}
+  .binder-top .pill{flex:none; white-space:nowrap}
   .pill{background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:9px 16px; font-size:15px; font-weight:600}
   .pill.on{background:var(--accent2); border-color:var(--accent2); color:#04140d}
   .seg{display:flex; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:3px}
@@ -203,12 +207,9 @@
     .view{padding:14px 12px 20px}
     .page{padding:9px; gap:7px}
     .seg .long{display:none} .seg .short{display:inline}
-    .pagelabel{min-width:0; flex:1; font-size:16px; white-space:nowrap}
-    .binder-top{flex-wrap:wrap; gap:8px}
-    .binder-top .spacer{display:none}
-    .binder-top::after{content:""; order:9; flex-basis:100%; height:0}   /* line break: arrows on row 1, toggles on row 2 */
-    #layoutSeg{order:10; flex:1} #layoutSeg button{flex:1}
-    #quickBtn{order:11}
+    .binder-top{gap:6px} .pager{gap:5px}
+    .binder-top .iconbtn{width:36px; height:36px}
+    .binder-top .pill{padding:7px 11px; font-size:13px}
     .row{grid-template-columns:40px 40px 1fr auto 28px; gap:8px; padding:9px 10px}
   }
   @media (max-width:700px){ .prog{min-width:0} .prog .bar{display:none} .sync span{display:none} .rr{grid-template-columns:120px 1fr 56px} .slot .nm{font-size:10.5px} .ver .vb{grid-template-columns:1fr auto auto auto auto} }
@@ -225,18 +226,13 @@
   <!-- BINDER -->
   <section class="view on" id="v-binder">
     <div class="binder-top">
-      <button class="iconbtn" id="prevBtn" aria-label="Previous page">‹</button>
-      <div class="pagelabel" id="pageLabel">Page 1</div>
-      <button class="iconbtn" id="nextBtn" aria-label="Next page">›</button>
-      <div class="spacer"></div>
-      <div class="seg" id="layoutSeg">
-        <button data-l="set"><span class="long">Set (141)</span><span class="short">Set</span></button>
-        <button data-l="master"><span class="long">Master set (233)</span><span class="short">Master</span></button>
+      <div class="pager">
+        <button class="iconbtn" id="prevBtn" aria-label="Previous page">‹</button>
+        <div class="dots" id="dots"></div>
+        <button class="iconbtn" id="nextBtn" aria-label="Next page">›</button>
       </div>
-      <button class="pill" id="quickBtn">Quick tap: off</button>
+      <button class="pill" id="quickBtn" title="When on, tapping a pocket checks the card off right away (tap again to undo)">Quick tap: off</button>
     </div>
-    <div class="dots" id="dots"></div>
-    <div class="hint" id="binderHint"></div>
     <div class="spread" id="spread"></div>
   </section>
 
@@ -539,6 +535,7 @@ function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"
 const pct = (x,d=1) => (x*100).toFixed(d)+"%";
 const atLeastOne = (oneIn, packs) => 1-Math.pow(1-1/oneIn, packs);
 const countHave = list => list.filter(it=>S.have[it.k]).length;
+S.layout = "master"; // the Set/Master toggle was removed; Stats shows both totals
 let SEQ = sequence(S.layout), POS = {};
 function rebuildSeq(){ SEQ = sequence(S.layout); POS = {}; SEQ.forEach((it,i)=>POS[it.k]=i); }
 const pages = () => Math.ceil(SEQ.length/PER_PAGE);
@@ -557,7 +554,7 @@ function sizePages(){
   const spreadGap = parseFloat(getComputedStyle($("spread")).columnGap)||22;
   const availW = main.clientWidth - parseFloat(vs.paddingLeft) - parseFloat(vs.paddingRight);
   const above = el => el.offsetHeight ? el.offsetHeight + parseFloat(getComputedStyle(el).marginTop) + parseFloat(getComputedStyle(el).marginBottom) : 0;
-  const availH = main.clientHeight - parseFloat(vs.paddingTop) - top.offsetHeight - parseFloat(getComputedStyle(top).marginBottom) - above($("dots")) - above($("binderHint")) - 30;
+  const availH = main.clientHeight - parseFloat(vs.paddingTop) - top.offsetHeight - parseFloat(getComputedStyle(top).marginBottom) - 30;
   const cardH = (availH - 2*pad - 2*gap - border) / 3;
   const fromH = (cardH*63/88)*4 + 3*gap + 2*pad + border;
   const fromW = (availW - (pagesEl.length-1)*spreadGap) / pagesEl.length;
@@ -598,7 +595,6 @@ function renderBinder(){
     spread.appendChild(el);
   });
   const first = show[0], last = show[show.length-1];
-  $("pageLabel").textContent = show.length>1 ? `Pages ${first}–${last} of ${P}` : `Page ${first} of ${P}`;
   $("prevBtn").disabled = first<=1; $("nextBtn").disabled = last>=P;
   const dots = $("dots"); dots.innerHTML="";
   for (let i=1;i<=P;i++){
@@ -611,14 +607,8 @@ function renderBinder(){
   // keep the current page number in view when the row scrolls sideways (phones)
   const on = dots.querySelector("button.on");
   if (on && dots.scrollWidth > dots.clientWidth) dots.scrollLeft = on.offsetLeft - dots.clientWidth/2 + on.offsetWidth/2;
-  document.querySelectorAll("#layoutSeg button").forEach(b=>b.classList.toggle("on", b.dataset.l===S.layout));
   $("quickBtn").textContent = (window.innerWidth<=600 ? "Quick: " : "Quick tap: ") + (S.quick?"on":"off");
   $("quickBtn").classList.toggle("on", S.quick);
-  $("binderHint").textContent = S.quick
-    ? "Quick tap is on: tap a pocket to check it off (tap again to undo)."
-    : (S.layout==="master"
-        ? "Tap a card for details · swipe to flip · reverse holos sit after each card, special prints on the last page"
-        : "Tap a card for details · swipe to flip pages");
   sizePages();
 }
 function flip(dir){
@@ -628,7 +618,6 @@ function flip(dir){
 }
 $("prevBtn").onclick=()=>flip(-1); $("nextBtn").onclick=()=>flip(1);
 $("quickBtn").onclick=()=>{ S.quick=!S.quick; save(); renderBinder(); };
-document.querySelectorAll("#layoutSeg button").forEach(b=>b.onclick=()=>{ if (S.layout===b.dataset.l) return; S.layout=b.dataset.l; S.page=1; save(); rebuildSeq(); refresh(); });
 (function swipe(){
   let x0=null,y0=null; const el=$("spread");
   el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
