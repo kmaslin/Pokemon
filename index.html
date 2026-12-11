@@ -75,7 +75,16 @@
   .spread{display:flex; gap:22px; justify-content:center; align-items:flex-start; touch-action:pan-y}
   .page{background:linear-gradient(180deg,#1a2540,#141d33); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:min(100%, 640px); box-shadow:0 10px 30px rgba(0,0,0,.35); position:relative; font-size:12px}
   .page.cover{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.2em; background:radial-gradient(ellipse at 50% 42%, rgba(16,185,129,.18), transparent 62%), linear-gradient(180deg,#1a2540,#141d33)}
-  .page.cover img{width:78%; height:auto; filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+  .page.cover{overflow:hidden; gap:.9em}
+  .page.cover .cvlogo{width:74%; max-height:24%; object-fit:contain; height:auto; filter:drop-shadow(0 10px 24px rgba(0,0,0,.55)); margin-top:-9%}
+  .page.cover .cvbg{position:absolute; inset:-12%; background-size:cover; background-position:center 30%; filter:blur(34px) saturate(1.4); opacity:.32; z-index:0; pointer-events:none}
+  .page.cover::after{content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:linear-gradient(180deg, transparent 45%, rgba(15,22,40,.75) 100%)}
+  .page.cover > :not(.cvbg){position:relative; z-index:1}
+  .page.cover .cvfan{position:relative; width:84%; aspect-ratio:1.55}
+  .page.cover .cvfan img{position:absolute; top:9%; width:38%; aspect-ratio:63/88; object-fit:cover; border-radius:4.5%/3.2%; box-shadow:0 14px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); filter:none}
+  .page.cover .cvfan .c0{left:7%; transform:rotate(-13deg)}
+  .page.cover .cvfan .c2{right:7%; transform:rotate(13deg)}
+  .page.cover .cvfan .c1{left:31%; top:0; width:38%; z-index:2; box-shadow:0 18px 40px rgba(0,0,0,.7), 0 0 30px rgba(255,255,255,.12)}
   .page.cover .cvset{color:var(--muted); font-size:1.15em; font-weight:700; letter-spacing:.06em; text-transform:uppercase}
   .page.cover .cvcount{color:var(--text); font-size:1.5em; font-weight:800; font-variant-numeric:tabular-nums}
   .page .pnum{position:absolute; bottom:-24px; left:0; right:0; text-align:center; color:var(--muted); font-size:13px}
@@ -385,7 +394,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 4:45 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 5:10 PM</div>
     </div>
   </section>
 
@@ -484,6 +493,7 @@ const SETS = {
     rates: { DR:[5,48], IR:[9,127], UR:[12,205], SIR:[80,480], MHR:[1081,1081] },
     ratesNote: "Estimates from TCGplayer's measured rates for Pitch Black, which early Delta Reign openings roughly match.",
     chase: 138,
+    cover: [136, 138, 141],   // binder cover: chase cards fanned out (left, centre, right)
     raw: `Heracross|C;Surskit|C;Masquerain|C;Cacnea|C;Cacturne|R;Combee|C;Vespiquen|C;Shaymin|U;Virizion|U;Wimpod|C;Mega Golisopod ex|DR;Sprigatito|C;Floragato|U;Meowscarada ex|DR;Smoliv|C;Dolliv|C;Arboliva|U;Growlithe|C;Arcanine|R;Magmar|U;Magmortar|R;Torkoal|C;Heat Rotom ex|DR;Heatmor|C;Mantine|C;Kyogre|R;Frillish|C;Jellicent|U;Wishiwashi ex|DR;Electabuzz|C;Electivire|U;Jolteon|U;Raikou ex|DR;Rotom|C;Thundurus|U;Pincurchin|C;Pawmi|C;Pawmo|C;Pawmot|U;Wattrel|C;Kilowattrel|U;Miraidon|U;Drowzee|C;Hypno|C;Giratina|R;Golett|C;Mega Golurk ex|DR;Enamorus|U;Sandshrew|C;Sandslash|C;Onix|C;Steelix|R;Groudon|R;Landorus|U;Nidoran F|C;Nidorina|C;Nidoqueen|R;Spinarak|C;Ariados|C;Sableye|C;Carvanha|C;Sharpedo|C;Darkrai|U;Purrloin|C;Liepard|C;Zorua|C;Zoroark ex|DR;Inkay|C;Mega Malamar ex|DR;Morpeko|U;Zarude|U;Druddigon|U;Jangmo-o|C;Hakamo-o|C;Kommo-o|R;Cyclizar|C;Tauros|C;Eevee|C;Delibird|U;Azurill|C;Swablu|C;Altaria|R;Kecleon|C;Mega Rayquaza ex|DR;Tornadus|U;Fletchling|C;Fletchinder|C;Talonflame ex|DR;Aarune|U;Adventure Lantern|U;Custom Vest|U;Emcee's Hype|C;Grisham|U;Legendary Pyroduct (Left)|U;Legendary Pyroduct (Right)|U;Legendary Summit (Left)|U;Legendary Summit (Right)|U;Legendary Trench (Left)|U;Legendary Trench (Right)|U;Mega Rayquaza Cap|U;Tasty Rice Ball|C;Tate & Liza's Training|U;Zinnia's Trust|U;Masquerain|IR;Sprigatito|IR;Growlithe|IR;Magmortar|IR;Electivire|IR;Pincurchin|IR;Enamorus|IR;Groudon|IR;Zorua|IR;Inkay|IR;Eevee|IR;Azurill|IR;Altaria|IR;Kecleon|IR;Mega Golisopod ex|UR;Heat Rotom ex|UR;Wishiwashi ex|UR;Raikou ex|UR;Mega Golurk ex|UR;Mega Malamar ex|UR;Talonflame ex|UR;Aarune|UR;Adventure Lantern|UR;Custom Vest|UR;Emcee's Hype|UR;Pokémon Catcher|UR;Tate & Liza's Training|UR;Zinnia's Trust|UR;Bubbly W Energy|UR;Growing G Energy|UR;Nitro R Energy|UR;Mega Golisopod ex|SIR;Raikou ex|SIR;Mega Golurk ex|SIR;Mega Rayquaza ex|SIR;Aarune|SIR;Zinnia's Trust|SIR;Mega Rayquaza ex|MHR`,
     // Main-set cards with NO reverse holo: the 10 Double Rare ex and the 6 Legendary Stadium halves.
     noRev: [11,14,23,29,33,47,67,69,84,88,94,95,96,97,98,99],
@@ -518,6 +528,7 @@ const SETS = {
     rates: { DR:[5,48], IR:[9,100], UR:[12,217], SIR:[80,480], MHR:[1081,1081] },
     ratesNote: "TCGplayer's measured rates from more than 4,000 Pitch Black packs.",
     chase: 116,
+    cover: [117, 116, 120],
     raw: `Tropius|C;Grubbin|C;Fomantis|C;Lurantis ex|DR;Poltchageist|C;Sinistcha|U;Heatran|U;Mega Delphox ex|DR;Sizzlipede|C;Centiskorch|C;Charcadet|C;Armarouge|R;Goldeen|C;Seaking|U;Wailmer|C;Wailord ex|DR;Relicanth|U;Popplio|C;Brionne|C;Primarina|R;Finizen|C;Palafin|U;Electrike|C;Manectric|U;Charjabug|C;Vikavolt|U;Mega Zeraora ex|DR;Miraidon|R;Slowpoke|C;Slowbro|U;Mega Slowbro ex|DR;Jynx|C;Shuppet|C;Banette|U;Spiritomb|R;Litwick|C;Lampent|U;Mega Chandelure ex|DR;Dhelmise|U;Marshadow|U;Annihilape|U;Mankey|C;Primeape|C;Cranidos|C;Rampardos ex|DR;Drilbur|C;Koraidon|R;Mega Darkrai ex|DR;Vullaby|C;Mandibuzz|C;Inkay|C;Malamar|U;Nickit|C;Thievul|U;Morpeko ex|DR;Zarude|R;Maschiff|C;Mabosstiff|C;Chi-Yu|R;Skarmory|C;Shieldon|C;Bastiodon|R;Bronzor|C;Bronzong|U;Mega Excadrill ex|DR;Pikipek|C;Trumbeak|C;Toucannon|U;Type: Null|C;Silvally|R;Bombirdier|C;Antique Armor Fossil|C;Antique Skull Fossil|C;Backtrack Badge|U;Dark Bell|U;Fossil Quarry|U;Gladion's Final Battle|U;Gwynn|U;Jett|U;Misty's Vitality|U;Rust Syndicate Grunt|U;Tremendous Bomb|U;Shadowy D Energy|R;Voltaic L Energy|R;Fomantis|IR;Armarouge|IR;Goldeen|IR;Primarina|IR;Manectric|IR;Slowbro|IR;Dhelmise|IR;Thievul|IR;Bastiodon|IR;Toucannon|IR;Silvally|IR;Lurantis ex|UR;Wailord ex|UR;Mega Zeraora ex|UR;Mega Chandelure ex|UR;Rampardos ex|UR;Mega Darkrai ex|UR;Morpeko ex|UR;Mega Excadrill ex|UR;Brave Bangle|UR;Crushing Hammer|UR;Dark Bell|UR;Energy Switch|UR;Gladion's Final Battle|UR;Gwynn|UR;Iron Defender|UR;Misty's Vitality|UR;Rust Syndicate Grunt|UR;Tremendous Bomb|UR;Mega Zeraora ex|SIR;Mega Chandelure ex|SIR;Mega Darkrai ex|SIR;Morpeko ex|SIR;Gladion's Final Battle|SIR;Gwynn|SIR;Mega Darkrai ex|MHR`,
     // Main-set cards with NO reverse holo: the 10 Double Rare ex.
     noRev: [4,8,16,27,31,38,45,48,55,65],
@@ -818,7 +829,13 @@ function renderBinder(){
     if (pg===0){ // inside-cover page with the set logo
       const cv = document.createElement("div"); cv.className="page cover";
       const have = ITEMS.filter(it=>S.have[it.k]).length;
-      cv.innerHTML = `${SET.logo ? `<img src="${SET.logo}" alt="${SET.name}">` : `<div class="cvname">${SET.name}</div>`}<div class="cvset">${SET.series} · ${SET.name}</div><div class="cvcount">${have} / ${ITEMS.length} collected</div>`;
+      // The set's chase cards fanned out behind the logo, with a soft glow of the art behind everything.
+      const fan = (SET.cover || []).filter(n => !BROKEN.has(n) && IMG(n));
+      const mid = fan[1] || fan[0];
+      cv.innerHTML = (mid ? `<div class="cvbg" style="background-image:url('${IMG(mid)}')"></div>` : "")
+        + (fan.length ? `<div class="cvfan">${fan.map((n,i)=>`<img class="c${i}" src="${IMG(n)}" alt="${CARDS[n-1].name}" referrerpolicy="no-referrer" data-n="${n}">`).join("")}</div>` : "")
+        + `${SET.logo ? `<img class="cvlogo" src="${SET.logo}" alt="${SET.name}">` : `<div class="cvname">${SET.name}</div>`}<div class="cvset">${SET.series} · ${SET.name}</div><div class="cvcount">${have} / ${ITEMS.length} collected</div>`;
+      cv.querySelectorAll(".cvfan img").forEach(im => wireImg(im, +im.dataset.n, () => im.remove()));
       spread.appendChild(cv); return;
     }
     const el = document.createElement("div"); el.className="page";
