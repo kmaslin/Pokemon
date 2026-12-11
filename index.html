@@ -369,6 +369,7 @@
         <div class="sub" id="logNote" style="margin-bottom:8px"></div>
         <div id="logList"></div>
       </div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-10 7:35 PM</div>
     </div>
   </section>
 
@@ -1042,7 +1043,10 @@ function refresh(){
   if (openN && $("scrim").classList.contains("on")) openCard(openN, openFocus); // keep an open card in step too
 }
 rebuildSeq();
-let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(renderBinder,120); });
+// Redraw the binder only when the width really changes (rotation, split view). Height-only changes
+// (Safari's toolbar sliding, the keyboard) just resize the pages, so the cards don't blink.
+let rt, lastW = window.innerWidth;
+window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if (Math.abs(window.innerWidth-lastW) > 2) { lastW = window.innerWidth; renderBinder(); } else sizePages(); },120); });
 if (API_URL) $("backupText").textContent = "Your checklist syncs to the Delta Reign Backend Google Sheet, so it's the same on every device. Changes made offline are saved here and sent when you're back online.";
 refresh();
 $("syncBtn").onclick = () => { if ($("syncBtn").classList.contains("locked")) openPw(true); else pull(); };
