@@ -222,6 +222,9 @@
   .bigrow:last-child{border-bottom:0} .bigrow b{text-align:right; font-variant-numeric:tabular-nums} .bigrow small{color:var(--muted)}
   .bigrow .bs{font-size:12px; color:var(--muted)} .bigrow .bs.got{color:var(--accent)}
   .linkbtn{background:none; border:0; color:var(--accent); font:inherit; font-weight:700; padding:0 2px; cursor:pointer}
+  .shopbtns{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px}
+  .shopbtn{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:10px 12px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); color:var(--text); font:inherit; cursor:pointer}
+  .shopbtn span{color:var(--muted); font-size:13px} .shopbtn small{color:var(--accent); font-size:12px} .shopbtn[disabled]{opacity:.45; cursor:default}
   .logrow{display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
   .logrow:last-child{border-bottom:0}
   .logrow .lt{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
@@ -345,6 +348,11 @@
         <div class="chips" id="needBase"></div>
         <div class="needh" id="needChaseH"></div>
         <div class="chips" id="chaseNeed"></div>
+        <div class="shop" id="shopBox">
+          <div class="needh">Shop the missing cards on TCGplayer</div>
+          <div class="shopbtns" id="shopBtns"></div>
+          <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). In TCGplayer's pop-up, tick only the printing shown on the button, then Add to Cart. When all three are in, run the <b>Cart Optimizer</b> to combine sellers and shipping.</div>
+        </div>
       </div>
       <div class="card wide2">
         <h2>Trade pile</h2>
@@ -375,7 +383,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 10:00 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 11:45 AM</div>
     </div>
   </section>
 
@@ -1027,7 +1035,16 @@ function packQ(it){
   return 1/RAR[r].one; // a specific hit, same figure as the Odds tab
 }
 const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
-let TRADE_ALL = false;
+let TRADE_ALL = false, SHOP = [];
+const SET_CODE = "DLR"; // TCGplayer's code for Delta Reign
+const massLine = it => `1 ${CARDS[it.n-1].name} [${SET_CODE}] ${it.n}`;
+function openShop(i){
+  const l = SHOP[i]; if (!l || !l.items.length) return;
+  const lines = l.items.map(massLine);
+  try { navigator.clipboard && navigator.clipboard.writeText(lines.join("\n")).catch(()=>{}); } catch(e) {}
+  window.open("https://www.tcgplayer.com/massentry?productline=Pokemon&c=" + encodeURIComponent(lines.join("||")), "_blank", "noopener");
+  toast(`${l.items.length} cards sent to TCGplayer. Tick only ${l.print}.`);
+}
 function renderStats(){
   renderLog(); renderPrices();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
@@ -1063,6 +1080,15 @@ function renderStats(){
   $("needSub").textContent = PRICES ? "· cards over $2 are in Big-ticket cards" : "";
   $("needChaseH").textContent = PRICES ? `Secret rares under $2 · ${cheap.length} left` + (cheap.length ? ` · about ${money(sumP(cheap))}` : "") : `Secret rares (104–141) · ${need.length} left`;
   $("chaseNeed").innerHTML = cheap.length ? cheap.map(chip).join("") : `<span class="sub">${need.length ? "Nothing under $2 left. The rest are in Big-ticket cards." : "All 38 secret rares collected. Amazing!"}</span>`;
+  // TCGplayer shopping lists, split by printing so each Mass Entry pass uses one printing filter.
+  const shopLists = [
+    { label:"Regular", print:"Normal + Holofoil", items: ITEMS.filter(it=>it.v==="std" && it.n<=103 && !S.have[it.k]) },
+    { label:"Reverse holos", print:"Reverse Holofoil", items: ITEMS.filter(it=>it.v==="rev" && !S.have[it.k]) },
+    { label:"Premium (104–141)", print:"Holofoil", items: ITEMS.filter(it=>it.v==="std" && it.n>103 && !S.have[it.k]) },
+  ];
+  SHOP = shopLists;
+  $("shopBox").style.display = VIEW ? "none" : "";
+  $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b><span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick: ${l.print}</small></button>`).join("");
   $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   // Trade pile: the 10 most valuable spares, then a count of the rest.
   const ex = ITEMS.filter(it=>S.extra[it.k]);
@@ -1091,6 +1117,7 @@ function renderStats(){
   $("boughtBox").style.display = bo.length ? "" : "none";
 }
 $("v-stats").addEventListener("click", e=>{
+  const sh = e.target.closest("[data-shop]"); if (sh) { openShop(+sh.dataset.shop); return; }
   const t=e.target.closest("[data-t]"), o=e.target.closest("[data-o]");
   if (t) toggleHave(t.dataset.t); else if (o) openCard(+o.dataset.o, o.dataset.k);
 });
