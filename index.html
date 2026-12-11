@@ -213,6 +213,14 @@
   @media (min-width:700px){ .wide2{grid-column:span 2} }
   .kv{margin-top:12px; border-top:1px solid var(--line)} .kv div{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line)} .kv b{font-variant-numeric:tabular-nums}
   #baseFinish{margin-top:2px}
+  .pgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+  .pbox{background:var(--panel2); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px}
+  .pbox span{color:var(--muted); font-size:13px} .pbox b{font-size:22px; font-variant-numeric:tabular-nums} .pbox small{color:var(--muted); font-size:12px}
+  .pchart{width:100%; height:auto; margin-top:14px; font-size:12px; display:block} .pchart text{fill:var(--muted)} .pchart line{stroke:var(--line)}
+  .plegend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-top:4px} .plegend span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--c); margin-right:6px}
+  .bigrow{display:grid; grid-template-columns:auto 1fr auto 84px; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
+  .bigrow:last-child{border-bottom:0} .bigrow b{text-align:right; font-variant-numeric:tabular-nums} .bigrow small{color:var(--muted)}
+  .bigrow .bs{font-size:12px; color:var(--muted)} .bigrow .bs.got{color:var(--accent)}
   .logrow{display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
   .logrow:last-child{border-bottom:0}
   .logrow .lt{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
@@ -327,6 +335,16 @@
         <div class="needh" id="needChaseH"></div>
         <div class="chips" id="chaseNeed"></div>
       </div>
+      <div class="card" id="priceCard" style="grid-column:1/-1">
+        <h2>Value and cost to finish</h2>
+        <div class="sub" id="priceAsOf" style="margin-bottom:10px"></div>
+        <div class="pgrid" id="priceNums"></div>
+        <div id="priceChart"></div>
+      </div>
+      <div class="card" id="chaseCard" style="grid-column:1/-1">
+        <h2>Big-ticket cards <span class="sub" style="font-weight:500">· over $2</span></h2>
+        <div id="chaseList"></div>
+      </div>
       <div class="card wide2">
         <h2>Trade pile</h2>
         <div class="sub" id="extrasTotal" style="margin-bottom:8px"></div>
@@ -355,7 +373,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:40 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 9:00 AM</div>
     </div>
   </section>
 
@@ -796,6 +814,7 @@ function openCard(n, focusKey){
     <div class="facts">
       <div class="fact"><span>Odds per pack${cur.v==="rev"?" (reverse holo)":""}</span><b>${odds}</b></div>
       <div class="fact"><span>Chance in a 36-pack box</span><b>${box}</b></div>
+      ${PRICES ? `<div class="fact" style="grid-column:1/-1"><span>Market price, near mint${cur.v==="rev"?" (reverse holo)":""}</span><b>${priceOf(cur.k)!=null ? cents(priceOf(cur.k)) : "No price yet"}</b></div>` : ""}
     </div>
     ${NOTES[n]?`<p class="sub" style="margin:-4px 0 14px">${NOTES[n]}</p>`:""}
     ${VIEW ? "" : `<div class="sub" style="margin-bottom:8px">${S.have[cur.k] ? "Need or Caught!, and − / + count spare copies for trading" : "Tap Caught! when it goes in the binder. Spares can be added after that."}</div>`}
@@ -923,6 +942,79 @@ function renderLog(){
     return `<button class="logrow" ${c?`data-o="${it.n}" data-k="${it.k}"`:"disabled"}><span class="lt">${logWhen(e.t)}</span><span class="lw">${what}</span><span class="lc ${tag}">${e.change.replace(/</g,"&lt;")}</span></button>`;
   }).join("");
 }
+// ---------- Prices (updated weekly by a GitHub Action into prices.json / price-history.json) ----------
+let PRICES = null, PRICE_DATE = "", PRICE_HIST = [];
+const priceOf = k => PRICES ? PRICES[k] ?? null : null;
+const money = v => v >= 100 ? "$" + Math.round(v).toLocaleString() : "$" + v.toFixed(2);
+const cents = v => "$" + v.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+async function loadPrices(){
+  try {
+    const [p, h] = await Promise.all([
+      fetch("prices.json?t=" + Date.now()).then(r => r.ok ? r.json() : null),
+      fetch("price-history.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).catch(()=>[])
+    ]);
+    if (p && p.prices) { PRICES = p.prices; PRICE_DATE = p.updated || ""; PRICE_HIST = Array.isArray(h) ? h : []; renderPrices(); }
+  } catch(e) {}
+  if (!PRICES) renderPrices();
+}
+function costToFinish(){
+  const have = k => !!S.have[k];
+  const keys = n => versionsOf(n).filter(it=>it.v!=="sp").map(it=>it.k);
+  const anyV = n => versionsOf(n).some(it=>have(it.k));
+  const cheap = n => Math.min(...keys(n).map(k => priceOf(k) ?? Infinity));
+  const add = arr => arr.reduce((t,v)=>t+(isFinite(v)?v:0),0);
+  return {
+    base: add(CARDS.filter(c=>c.n<=103 && !anyV(c.n)).map(c=>cheap(c.n))),
+    full: add(CARDS.filter(c=>!anyV(c.n)).map(c=>cheap(c.n))),
+    master: add(ITEMS.filter(it=>it.v!=="sp" && !have(it.k)).map(it=>priceOf(it.k))),
+    owned: add(ITEMS.filter(it=>have(it.k)).map(it=>priceOf(it.v==="sp" ? String(it.n) : it.k))),
+    spares: add(ITEMS.filter(it=>S.extra[it.k]).map(it=>(priceOf(it.v==="sp" ? String(it.n) : it.k)||0)*S.extra[it.k])),
+  };
+}
+function renderPrices(){
+  if (!$("priceCard")) return;
+  if (!PRICES) {
+    $("priceAsOf").textContent = "Prices load from the live site and update every Monday.";
+    $("priceNums").innerHTML = $("priceChart").innerHTML = $("chaseList").innerHTML = "";
+    return;
+  }
+  const d = new Date(PRICE_DATE + "T12:00:00");
+  $("priceAsOf").textContent = `TCGplayer market prices for near-mint cards, updated ${isNaN(d) ? PRICE_DATE : d.toLocaleDateString([], {month:"short", day:"numeric"})}. They refresh every Monday.`;
+  const c = costToFinish();
+  const box = (label, v, sub) => `<div class="pbox"><span>${label}</span><b>${money(v)}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  $("priceNums").innerHTML = box("Your binder is worth", c.owned, c.spares ? `plus ${money(c.spares)} in spares` : "")
+    + box("To finish the base set", c.base, "001–103, cheapest version")
+    + box("To finish the full set", c.full, "001–141, cheapest version")
+    + box("To finish the master set", c.master, "every version in packs");
+  // Cost-to-finish over time: one point per weekly update, plus today from the cards you have right now.
+  const pts = PRICE_HIST.filter(h => h.master != null).map(h => ({date:h.date, base:h.base, full:h.full, master:h.master}));
+  const todayIso = new Date().toISOString().slice(0,10);
+  if (!pts.length || pts[pts.length-1].date !== todayIso) pts.push({date:todayIso, base:c.base, full:c.full, master:c.master, live:true});
+  else Object.assign(pts[pts.length-1], {base:c.base, full:c.full, master:c.master});
+  $("priceChart").innerHTML = pts.length < 2
+    ? `<div class="sub" style="margin-top:12px">A graph of the cost to finish builds up here, one point each Monday.</div>`
+    : priceSvg(pts);
+  // Big-ticket cards: every version worth more than $2, priciest first.
+  const big = ITEMS.filter(it => it.v!=="sp" && (priceOf(it.k)||0) > 2).sort((a,b)=>priceOf(b.k)-priceOf(a.k));
+  $("chaseList").innerHTML = big.map(it => { const cd = CARDS[it.n-1], got = !!S.have[it.k];
+    return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(cd.r)}">${RAR[cd.r].short}</span><span class="bn">${pad(it.n)} ${cd.name}${it.v==="rev"?" <small>reverse holo</small>":""}</span><span class="bs ${got?"got":""}">${got?"✓ Caught":"Need"}</span><b>${cents(priceOf(it.k))}</b></button>`; }).join("")
+    || `<span class="sub">No cards over $2 right now.</span>`;
+}
+function priceSvg(pts){
+  const W=Math.max(300, ($("priceChart").clientWidth||640)), H=190, L=48, R=12, T=12, B=26;
+  const max = Math.max(...pts.map(p=>p.master||0)) * 1.08 || 1;
+  const t0 = +new Date(pts[0].date), t1 = +new Date(pts[pts.length-1].date) || t0+1;
+  const x = d => L + (W-L-R) * ((+new Date(d) - t0) / Math.max(1, t1 - t0));
+  const y = v => T + (H-T-B) * (1 - v/max);
+  const line = (key, col) => `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts.map(p=>`${x(p.date).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ")}"/>` + pts.map(p=>`<circle cx="${x(p.date).toFixed(1)}" cy="${y(p[key]).toFixed(1)}" r="3" fill="${col}"/>`).join("");
+  const ticks = [0, .5, 1].map(f => `<text x="${L-6}" y="${y(max/1.08*f)+4}" text-anchor="end">${money(max/1.08*f)}</text><line x1="${L}" x2="${W-R}" y1="${y(max/1.08*f)}" y2="${y(max/1.08*f)}"/>`).join("");
+  const fmt = d => new Date(d+"T12:00:00").toLocaleDateString([], {month:"short", day:"numeric"});
+  return `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cost to finish each set over time">${ticks}
+    ${line("master","#c084fc")}${line("full","var(--gold)")}${line("base","var(--accent)")}
+    <text x="${L}" y="${H-6}">${fmt(pts[0].date)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${fmt(pts[pts.length-1].date)}</text></svg>
+    <div class="plegend"><span style="--c:#c084fc">Master set ${money(pts[pts.length-1].master)}</span><span style="--c:var(--gold)">Full set ${money(pts[pts.length-1].full)}</span><span style="--c:var(--accent)">Base set ${money(pts[pts.length-1].base)}</span></div>`;
+}
+
 // Chance a given version turns up in one booster pack (same pull rates as the Odds tab).
 function packQ(it){
   if (it.v==="sp") return 0;
@@ -934,7 +1026,7 @@ function packQ(it){
 }
 const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
 function renderStats(){
-  renderLog();
+  renderLog(); renderPrices();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
   const all = countHave(ITEMS);
   const anyVer = n => ITEMS.some(it=>it.n===n && S.have[it.k]);
@@ -1115,6 +1207,7 @@ function renderPwRow(){
   };
 }
 renderPwRow();
+loadPrices();
 
 // ---------- Pull to refresh: swipe down on the header or a toolbar (not on the binder pages) ----------
 (function(){
