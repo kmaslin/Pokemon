@@ -221,6 +221,7 @@
   .bigrow{display:grid; grid-template-columns:auto 1fr auto 84px; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
   .bigrow:last-child{border-bottom:0} .bigrow b{text-align:right; font-variant-numeric:tabular-nums} .bigrow small{color:var(--muted)}
   .bigrow .bs{font-size:12px; color:var(--muted)} .bigrow .bs.got{color:var(--accent)}
+  .linkbtn{background:none; border:0; color:var(--accent); font:inherit; font-weight:700; padding:0 2px; cursor:pointer}
   .logrow{display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
   .logrow:last-child{border-bottom:0}
   .logrow .lt{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
@@ -328,13 +329,6 @@
         <h2>By rarity</h2>
         <div id="byRarity"></div>
       </div>
-      <div class="card" style="grid-column:1/-1">
-        <h2>Still needed</h2>
-        <div class="needh" id="needBaseH"></div>
-        <div class="chips" id="needBase"></div>
-        <div class="needh" id="needChaseH"></div>
-        <div class="chips" id="chaseNeed"></div>
-      </div>
       <div class="card" id="priceCard" style="grid-column:1/-1">
         <h2>Value and cost to finish</h2>
         <div class="sub" id="priceAsOf" style="margin-bottom:10px"></div>
@@ -345,10 +339,18 @@
         <h2>Big-ticket cards <span class="sub" style="font-weight:500">· over $2</span></h2>
         <div id="chaseList"></div>
       </div>
+      <div class="card" style="grid-column:1/-1">
+        <h2>Still needed <span class="sub" style="font-weight:500" id="needSub"></span></h2>
+        <div class="needh" id="needBaseH"></div>
+        <div class="chips" id="needBase"></div>
+        <div class="needh" id="needChaseH"></div>
+        <div class="chips" id="chaseNeed"></div>
+      </div>
       <div class="card wide2">
         <h2>Trade pile</h2>
-        <div class="sub" id="extrasTotal" style="margin-bottom:8px"></div>
-        <div class="chips" id="extras"></div>
+        <div class="sub" id="extrasTotal" style="margin-bottom:4px"></div>
+        <div id="extras"></div>
+        <div class="sub" id="extrasMore" style="margin-top:8px"></div>
         <div id="tradedBox"><div class="needh">Traded away</div><div class="chips" id="tradedList"></div></div>
         <div id="boughtBox"><div class="needh">Bought or traded for <span class="sub">(not counted as pulls)</span></div><div class="chips" id="boughtList"></div></div>
       </div>
@@ -373,7 +375,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 9:10 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 10:00 AM</div>
     </div>
   </section>
 
@@ -1025,6 +1027,7 @@ function packQ(it){
   return 1/RAR[r].one; // a specific hit, same figure as the Odds tab
 }
 const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
+let TRADE_ALL = false;
 function renderStats(){
   renderLog(); renderPrices();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
@@ -1050,16 +1053,31 @@ function renderStats(){
     return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
   }).join("") + `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`;
   const chip = it => { const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>${RAR[c.r].short}</i>${pad(c.n)} ${c.name}</button>`; };
-  $("needBaseH").textContent = `Base set · ${missBase.length} left`;
-  $("needBase").innerHTML = missBase.length ? missBase.map(n=>chip(std.find(it=>it.n===n))).join("") : `<span class="sub">Base set complete!</span>`;
+  // Still needed: the base set, plus secret rares the Big-ticket list doesn't already cover (under $2).
+  const sumP = list => list.reduce((t,it)=>t+(priceOf(it.k)||0),0);
+  const baseItems = missBase.map(n=>std.find(it=>it.n===n));
+  $("needBaseH").textContent = `Base set · ${missBase.length} left` + (PRICES && missBase.length ? ` · about ${money(sumP(baseItems))} as singles` : "");
+  $("needBase").innerHTML = missBase.length ? baseItems.map(chip).join("") : `<span class="sub">Base set complete!</span>`;
   const need = std.filter(it=>it.n>103 && !S.have[it.k]);
-  $("needChaseH").textContent = `Secret rares (104–141) · ${need.length} left`;
-  $("chaseNeed").innerHTML = need.length ? need.map(chip).join("") : `<span class="sub">All 38 secret rares collected. Amazing!</span>`;
+  const cheap = PRICES ? need.filter(it=>!((priceOf(it.k)||0) > 2)) : need;
+  $("needSub").textContent = PRICES ? "· cards over $2 are in Big-ticket cards" : "";
+  $("needChaseH").textContent = PRICES ? `Secret rares under $2 · ${cheap.length} left` + (cheap.length ? ` · about ${money(sumP(cheap))}` : "") : `Secret rares (104–141) · ${need.length} left`;
+  $("chaseNeed").innerHTML = cheap.length ? cheap.map(chip).join("") : `<span class="sub">${need.length ? "Nothing under $2 left. The rest are in Big-ticket cards." : "All 38 secret rares collected. Amazing!"}</span>`;
   $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
+  // Trade pile: the 10 most valuable spares, then a count of the rest.
   const ex = ITEMS.filter(it=>S.extra[it.k]);
-  $("extras").innerHTML = ex.length ? ex.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.extra[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">No extras yet. Add them from a card's details.</span>`;
+  const spareP = it => priceOf(it.v==="sp" ? String(it.n) : it.k) || 0;
+  ex.sort((a,b)=> (spareP(b)-spareP(a)) || (S.extra[b.k]-S.extra[a.k]) || a.n-b.n);
   const spares = ex.reduce((t,it)=>t+S.extra[it.k],0);
-  $("extrasTotal").textContent = spares ? `${spares} spare${spares===1?"":"s"} of ${ex.length} different card${ex.length===1?"":"s"}. Tap one to open it.` : "";
+  const topN = TRADE_ALL ? ex : ex.slice(0,10), rest = ex.slice(topN.length);
+  $("extrasTotal").textContent = spares ? `${spares} spare${spares===1?"":"s"} of ${ex.length} different card${ex.length===1?"":"s"}` + (PRICES ? `, worth about ${money(ex.reduce((t,it)=>t+spareP(it)*S.extra[it.k],0))}.` : ".") + (PRICES ? " Most valuable first." : "") : "";
+  $("extras").innerHTML = ex.length ? topN.map(it=>{ const c=CARDS[it.n-1];
+    return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(c.r)}">${RAR[c.r].short}</span><span class="bn">${pad(c.n)} ${c.name}${it.v==="std"?"":` <small>${verLabel(it).toLowerCase()}</small>`}</span><span class="bs">×${S.extra[it.k]}</span><b>${PRICES && spareP(it) ? cents(spareP(it)) : ""}</b></button>`; }).join("")
+    : `<span class="sub">No spares yet. Add them from a card's details.</span>`;
+  const restN = rest.reduce((t,it)=>t+S.extra[it.k],0);
+  $("extrasMore").innerHTML = rest.length ? `+ ${restN} more spare${restN===1?"":"s"} of ${rest.length} other card${rest.length===1?"":"s"}${PRICES ? `, about ${money(rest.reduce((t,it)=>t+spareP(it)*S.extra[it.k],0))}` : ""}. <button class="linkbtn" id="tradeAll">Show all</button>`
+    : (TRADE_ALL && ex.length > 10 ? `<button class="linkbtn" id="tradeAll">Show top 10</button>` : "");
+  const ta = $("tradeAll"); if (ta) ta.onclick = e => { e.stopPropagation(); TRADE_ALL = !TRADE_ALL; renderStats(); };
   const est = packEstimate();
   $("packCount").textContent = est.packs ? "≈ " + est.packs : "0";
   $("packHealth").textContent = missingHint(est);
