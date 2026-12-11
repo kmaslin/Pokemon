@@ -578,7 +578,7 @@ async function flush(){
       syncing = false; setSync("locked"); if (!pwAsked) { pwAsked = true; openPw(true); } return;
     }
     if (!d.ok) throw new Error(d.error||"sync failed");
-    pending = pending.slice(ops.length); savePending();
+    pending = pending.filter(p => !ops.includes(p)); savePending(); // keep anything changed while this save was on its way
     if (!pending.length) applyRemote(d);
     setSync("ok"); ok = true;
   } catch(e) {
@@ -601,9 +601,10 @@ async function pull(first){
     const remoteEmpty = !Object.keys(d.have||{}).length && !d.packs;
     const localHas = Object.keys(S.have).length || S.packs;
     if (first && remoteEmpty && localHas) { queue(replaceOp()); return; } // first connection: upload what's on this device
-    if (!pending.length) applyRemote(d);
+    if (pending.length) { flush(); return; } // you changed something while this was loading: save that first
+    applyRemote(d);
     setSync("ok");
-  } catch(e) { syncing = false; setSync("off"); }
+  } catch(e) { syncing = false; setSync("off"); if (pending.length) { clearTimeout(retryT); retryT = setTimeout(flush, 15000); } }
 }
 
 // ---------- Helpers ----------
@@ -1000,6 +1001,7 @@ function refresh(){
   $("hdrCount").textContent = `${h} / ${list.length}`;
   $("hdrBar").style.width = (h/list.length*100)+"%";
   renderBinder(); renderList(); renderStats(); renderOdds(); renderLuck();
+  if (openN && $("scrim").classList.contains("on")) openCard(openN, openFocus); // keep an open card in step too
 }
 rebuildSeq();
 let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(renderBinder,120); });
