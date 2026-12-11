@@ -205,6 +205,9 @@
   .viewonly .cb{pointer-events:none}
   .viewonly .packhint{display:none}
   .ver .vstat{font-size:15px; padding:4px 2px}
+  .sd{margin:10px 0 14px} .sdh{display:flex; align-items:baseline; gap:8px} .sdh .sdp{margin-left:auto; font-weight:800; font-size:20px; font-variant-numeric:tabular-nums}
+  .sd .bar{height:12px; border-radius:6px; background:#18233a; overflow:hidden; margin-top:6px} .sd .bar i{display:block; height:100%; border-radius:6px}
+  .sdc{margin-top:4px; font-variant-numeric:tabular-nums}
   .logrow{display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
   .logrow:last-child{border-bottom:0}
   .logrow .lt{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
@@ -295,16 +298,9 @@
   <section class="view" id="v-stats">
     <div class="grid2">
       <div class="card">
-        <h2>Collection</h2>
-        <div class="big">
-          <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#18233a" stroke-width="14"/><circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314.16" stroke-dashoffset="314.16"/><text id="ringPct" x="60" y="67" text-anchor="middle" fill="#e8eefc" font-size="22" font-weight="800">0%</text></svg>
-          <div>
-            <div class="bignum" id="stHave">0</div>
-            <div class="sub">of 141 cards in the set</div>
-            <div class="sub" id="stMain" style="margin-top:8px"></div>
-            <div class="sub" id="stChase"></div>
-          </div>
-        </div>
+        <h2>Set completion</h2>
+        <div id="setDone"></div>
+        <div class="sub" style="margin-top:10px">A card counts once you have any version of it. Secret rares (104–141): <span id="stChase"></span></div>
       </div>
       <div class="card">
         <h2>Master set</h2>
@@ -369,7 +365,7 @@
         <div class="sub" id="logNote" style="margin-bottom:8px"></div>
         <div id="logList"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-10 11:20 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-10 11:50 PM</div>
     </div>
   </section>
 
@@ -935,9 +931,13 @@ function renderStats(){
   renderLog();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
   const h = countHave(std), all = countHave(ITEMS);
-  $("stHave").textContent = h; ring("ringArc","ringPct", h/TOTAL);
-  $("stMain").textContent = `Main set: ${countHave(std.filter(it=>it.n<=103))} / 103`;
-  $("stChase").textContent = `Secret rares: ${countHave(std.filter(it=>it.n>103))} / 38`;
+  const anyVer = n => ITEMS.some(it=>it.n===n && S.have[it.k]);
+  let base=0, full=0; for (let n=1; n<=TOTAL; n++) if (anyVer(n)) { full++; if (n<=103) base++; }
+  const lvl = (name, sub, got, of, fill) => `<div class="sd"><div class="sdh"><b>${name}</b> <span class="sub">${sub}</span><span class="sdp">${Math.floor(got/of*100)}%</span></div><div class="bar"><i style="width:${got/of*100}%; ${fill}"></i></div><div class="sub sdc">${got} / ${of}</div></div>`;
+  $("setDone").innerHTML = lvl("Base set","cards 001–103",base,103,"background:var(--accent)")
+    + lvl("Full set","001–141 with secret rares",full,TOTAL,"background:var(--gold)")
+    + lvl("Master set","every version",all,ITEMS.length,"background:var(--foil)");
+  $("stChase").textContent = `${countHave(std.filter(it=>it.n>103))} / 38`;
   $("stMaster").textContent = all; ring("ringArc2","ringPct2", all/ITEMS.length);
   $("stRev").textContent = `Reverse holos: ${countHave(rev)} / ${rev.length}`;
   $("stSp").textContent = `Special prints: ${countHave(sp)} / ${sp.length}`;
