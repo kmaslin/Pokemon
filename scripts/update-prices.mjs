@@ -30,6 +30,9 @@ for (const row of priceRows) {
   prices[k] = Math.round(v * 100) / 100;
 }
 
+// A bad or empty reply from TCGCSV shouldn't wipe out good prices: stop before writing anything.
+if (Object.keys(prices).length < 100) throw new Error(`Only ${Object.keys(prices).length} prices found; keeping the last good prices.json.`);
+
 // What the family still needs, from the backend sheet (public read).
 let have = null;
 try { if (API_URL) { const s = await get(API_URL); if (s.ok) have = s.have || {}; } } catch (e) { console.log("Could not read the sheet:", e.message); }

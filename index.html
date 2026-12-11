@@ -209,7 +209,7 @@
   .sd .bar{height:12px; border-radius:6px; background:#18233a; overflow:hidden; margin-top:6px} .sd .bar i{display:block; height:100%; border-radius:6px}
   .sdc{margin-top:4px; font-variant-numeric:tabular-nums}
   .ver .vb.nospare{grid-template-columns:1fr auto !important}
-  .needh{font-weight:700; margin:14px 0 8px} #needBaseH{margin-top:2px}
+  .needh{font-weight:700; margin:14px 0 8px}
   @media (min-width:700px){ .wide2{grid-column:span 2} }
   .kv{margin-top:12px; border-top:1px solid var(--line)} .kv div{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line)} .kv b{font-variant-numeric:tabular-nums}
   #baseFinish{margin-top:2px}
@@ -340,14 +340,14 @@
         <div class="pgrid" id="priceNums"></div>
         <div id="priceChart"></div>
       </div>
-      <div class="card" id="chaseCard" style="grid-column:1/-1">
-        <h2>Big-ticket cards <span class="sub" style="font-weight:500">· over $2</span></h2>
-        <div id="chaseList"></div>
-      </div>
       <div class="card" id="shopBox" style="grid-column:1/-1">
         <h2>Shop the missing cards <span class="sub" style="font-weight:500">· on TCGplayer</span></h2>
         <div class="shopbtns" id="shopBtns"></div>
         <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping. The chase cards have their own button, so the everyday lists stay cheap.</div>
+      </div>
+      <div class="card" id="chaseCard" style="grid-column:1/-1">
+        <h2>Big-ticket cards <span class="sub" style="font-weight:500">· over $2</span></h2>
+        <div id="chaseList"></div>
       </div>
       <div class="card wide2">
         <h2>Trade pile</h2>
@@ -378,7 +378,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 1:15 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 2:15 PM</div>
     </div>
   </section>
 
@@ -530,8 +530,7 @@ function verLabel(it){
   const c = CARDS[it.n-1];
   if (it.v==="rev") return "Reverse holo";
   if (it.v==="sp") return SPECIAL[it.n].label;
-  if (["R","DR"].includes(c.r)) return "Holo";
-  return c.n>103 ? "Regular" : "Regular";
+  return ["C","U"].includes(c.r) ? "Regular" : "Holo";
 }
 const verShort = it => it.v==="rev" ? "REV" : it.v==="sp" ? (SPECIAL[it.n].label==="Non-holo"?"NON-HOLO":"STAMP") : "";
 
@@ -801,7 +800,7 @@ function openCard(n, focusKey){
       <div class="vh"><span class="badge ${it.v==='rev'?'foil':it.v==='sp'?'sp':''}" style="--rc:${rc(c.r)}">${it.v==="std"?R.short:verShort(it)}</span><div><b>${verLabel(it)}</b>${desc?`<small>${desc}</small>`:""}</div><div class="spot">${where}</div></div>
       ${VIEW ? `<div class="vstat">${has?'<b style="color:var(--accent)">✓ In the binder</b>':'<span style="color:var(--muted)">Still needed</span>'}${S.extra[it.k]?` · <span style="color:var(--gold)">${S.extra[it.k]} extra to trade</span>`:''}${S.want[it.k]?' · <span style="color:var(--gold)">★ wishlist</span>':''}</div>` : `<div class="vb${has?"":" nospare"}">
         <div class="seg" role="group" aria-label="Status"><button class="${has?'':'on need'}" data-act="need" data-k="${it.k}" aria-pressed="${!has}">Need</button><button class="${has?'on caught':''}" data-act="caught" data-k="${it.k}" aria-pressed="${has}">${has?'<span class="ck">✓ </span>':''}Caught!</button></div>
-        ${has ? `<button class="btn sm" data-act="exm" data-k="${it.k}" aria-label="One fewer spare">−</button>
+        ${has ? `<button class="btn sm" data-act="exm" data-k="${it.k}" aria-label="One fewer spare" ${S.extra[it.k]?"":"disabled"}>−</button>
         <span class="exn" title="Spares">${S.extra[it.k]?"+"+S.extra[it.k]:"0"}</span>
         <button class="btn sm" data-act="exp" data-k="${it.k}" aria-label="One more spare">+</button>` : ""}
         <button class="btn sm" data-act="want" data-k="${it.k}" aria-label="Wishlist" style="color:var(--gold)">${S.want[it.k]?"★":"☆"}</button>
@@ -835,8 +834,7 @@ $("sheet").addEventListener("click", e=>{
   const sw = e.target.closest("[data-switch]"); if (sw) { openCard(openN, sw.dataset.switch); return; }
   const b = e.target.closest("[data-act]"); if (!b || VIEW) return;
   const k = b.dataset.k, a = b.dataset.act;
-  if (a==="have") { toggleHave(k); }
-  else if (a==="need" || a==="caught") {
+  if (a==="need" || a==="caught") {
     if ((a==="caught") === !!S.have[k]) return; // already in that state
     toggleHave(k);
   }
@@ -869,6 +867,7 @@ $("sheet").addEventListener("click", e=>{
   openCard(openN, k);
 });
 $("zoom").onclick=()=>$("zoom").classList.remove("on");
+document.addEventListener("keydown", e=>{ if (e.key!=="Escape") return; if ($("zoom").classList.contains("on")) $("zoom").classList.remove("on"); else if ($("scrim").classList.contains("on")) closeSheet(); });
 function closeSheet(){ $("scrim").classList.remove("on"); openN=null; }
 $("scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
 
@@ -927,7 +926,6 @@ $("list").addEventListener("click", e=>{
 });
 
 // ---------- Stats ----------
-function ring(id, idPct, frac){ $(id).setAttribute("stroke-dashoffset", 314.16*(1-frac)); $(idPct).textContent = Math.round(frac*100)+"%"; }
 function logWhen(iso){
   const d = new Date(iso); if (isNaN(d)) return "";
   const t = d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
@@ -1010,7 +1008,7 @@ function renderPrices(){
     + box("To finish the master set", c.master, "every version in packs");
   // Cost-to-finish over time: one point per weekly update, plus today from the cards you have right now.
   const pts = PRICE_HIST.filter(h => h.master != null).map(h => ({date:h.date, base:h.base, full:h.full, master:h.master}));
-  const todayIso = new Date().toISOString().slice(0,10);
+  const todayIso = new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
   if (!pts.length || pts[pts.length-1].date !== todayIso) pts.push({date:todayIso, base:c.base, full:c.full, master:c.master, live:true});
   else Object.assign(pts[pts.length-1], {base:c.base, full:c.full, master:c.master});
   $("priceChart").innerHTML = pts.length < 2
@@ -1046,7 +1044,6 @@ function packQ(it){
   if (r==="R") return (1-1/RAR.DR.any-1/RAR.UR.any-1/RAR.MHR.any)/cnt;
   return 1/RAR[r].one; // a specific hit, same figure as the Odds tab
 }
-const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
 let TRADE_ALL = false, SHOP = [];
 const SET_CODE = "DLR"; // TCGplayer's code for Delta Reign
 // Mass Entry format that TCGplayer accepts (tested): "1 Druddigon [DLR] 072/103".
@@ -1077,15 +1074,13 @@ function renderStats(){
   let finish = 0;
   if (missBase.length) { const qs = missBase.map(qAny); for (let k=1; k<=5000; k++) { if (qs.reduce((p,q)=>p*(1-Math.pow(1-q,k)),1) >= 0.5) { finish=k; break; } } }
   $("baseFinish").innerHTML = !missBase.length ? "Base set complete!" :
-    `Base set: ${missBase.length} to go. Typically about <b>${finish}</b> more pack${finish===1?"":"s"} to finish from packs, or buy the last few as singles.`;
+    `Base set: ${missBase.length} to go. Typically about <b>${finish}</b> more pack${finish===1?"":"s"} to finish from packs${PRICES ? `, or about <b>${money(costToFinish().base)}</b> to buy them all as singles.` : ", or buy the last few as singles."}`;
   $("packNext").innerHTML = `<div><span>Next pack, new for your binder</span><b>≈ ${nextAll.toFixed(1)}</b></div><div><span>Next pack, new for the base set</span><b>≈ ${nextBase.toFixed(1)}</b></div>`;
   $("byRarity").innerHTML = RORDER.map(r=>{
     const list = std.filter(it=>CARDS[it.n-1].r===r), got = countHave(list);
     return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
   }).join("") + `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`;
-  const chip = it => { const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>${RAR[c.r].short}</i>${pad(c.n)} ${c.name}</button>`; };
   const sumP = list => list.reduce((t,it)=>t+(priceOf(it.k)||0),0);
-  // TCGplayer shopping lists, split by printing so each Mass Entry pass uses one printing filter.
   // One list per TCGplayer printing, so each Mass Entry pass needs exactly one box ticked.
   // Uses TCGplayer's own printing names from the weekly price file; falls back to the usual pattern
   // (commons/uncommons Normal, rares and up Holofoil) for anything it doesn't list.
@@ -1121,7 +1116,7 @@ function renderStats(){
   const est = packEstimate();
   $("packCount").textContent = est.packs ? "≈ " + est.packs : "0";
   $("packHealth").textContent = missingHint(est);
-  $("packSpend").innerHTML = est.packs ? `About <b>$${(est.packs*PACK_PRICE).toFixed(0)}</b> at $${PACK_PRICE.toFixed(2)} a pack, or $${(est.packs*PACK_PRICE/Math.max(1,est.total-countSpares())).toFixed(2)} per card in the binder.` : "";
+  $("packSpend").innerHTML = est.packs ? `About <b>$${(est.packs*PACK_PRICE).toFixed(0)}</b> at $${PACK_PRICE.toFixed(2)} a pack, or $${(est.packs*PACK_PRICE/Math.max(1,ITEMS.filter(it=>S.have[it.k] && it.v!=="sp" && copies(it)>0).length)).toFixed(2)} per card in the binder.` : "";
   const bo = ITEMS.filter(it=>(S.bought||{})[it.k]);
   $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
   const tr = ITEMS.filter(it=>(S.traded||{})[it.k]);
