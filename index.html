@@ -383,7 +383,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:10 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:30 PM</div>
     </div>
   </section>
 
@@ -953,7 +953,7 @@ function renderLog(){
   }).join("");
 }
 // ---------- Prices (updated weekly by a GitHub Action into prices.json / price-history.json) ----------
-let PRICES = null, PRICE_DATE = "", PRICE_HIST = [], PRINTS = {};
+let PRICES = null, PRICE_DATE = "", PRICE_HIST = [], PRINTS = {}, TCGNAMES = {};
 const priceOf = k => PRICES ? PRICES[k] ?? null : null;
 const money = v => v >= 100 ? "$" + Math.round(v).toLocaleString() : "$" + v.toFixed(2);
 const cents = v => "$" + v.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -963,7 +963,7 @@ async function loadPrices(){
       fetch("prices.json?t=" + Date.now()).then(r => r.ok ? r.json() : null),
       fetch("price-history.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).catch(()=>[])
     ]);
-    if (p && p.prices) { PRICES = p.prices; PRINTS = p.printings || {}; PRICE_DATE = p.updated || ""; PRICE_HIST = Array.isArray(h) ? h : []; renderPrices(); }
+    if (p && p.prices) { PRICES = p.prices; PRINTS = p.printings || {}; TCGNAMES = p.names || {}; PRICE_DATE = p.updated || ""; PRICE_HIST = Array.isArray(h) ? h : []; renderPrices(); }
   } catch(e) {}
   if (!PRICES) renderPrices();
 }
@@ -1037,7 +1037,9 @@ function packQ(it){
 const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
 let TRADE_ALL = false, SHOP = [];
 const SET_CODE = "DLR"; // TCGplayer's code for Delta Reign
-const massLine = it => `1 ${CARDS[it.n-1].name} [${SET_CODE}] ${it.n}`;
+// Mass Entry format that TCGplayer accepts (tested): "1 Druddigon [DLR] 072/103".
+// TCGplayer's own product name is used when known, e.g. "Legendary Pyroduct - 094/103 (Left)" for the stadium halves.
+const massLine = it => `1 ${TCGNAMES[it.n] || CARDS[it.n-1].name} [${SET_CODE}] ${pad(it.n)}/103`;
 function openShop(i){
   const l = SHOP[i]; if (!l || !l.items.length) return;
   const lines = l.items.map(massLine);

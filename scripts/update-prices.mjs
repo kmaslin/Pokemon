@@ -15,11 +15,11 @@ const get = async url => { const r = await fetch(url, { headers: { "User-Agent":
 const products = (await get(`${BASE}/products`)).results;
 const priceRows = (await get(`${BASE}/prices`)).results;
 
-const numOf = {};
+const numOf = {}, names = {};
 for (const p of products) {
   const num = (p.extendedData || []).find(e => e.name === "Number");
   const m = num && String(num.value).match(/^0*(\d+)\s*\//);
-  if (m) numOf[p.productId] = +m[1];
+  if (m) { numOf[p.productId] = +m[1]; names[+m[1]] = p.name; } // TCGplayer's product name, used for Mass Entry lists
 }
 const prices = {}, printings = {};
 for (const row of priceRows) {
@@ -38,7 +38,7 @@ const keysOf = n => [String(n), ...(n <= 103 && !NO_REV.has(n) ? [n + "r"] : [])
 const cheapest = n => Math.min(...keysOf(n).map(k => prices[k] ?? Infinity));
 const sum = a => Math.round(a.reduce((t, x) => t + (isFinite(x) ? x : 0), 0) * 100) / 100;
 const today = new Date().toISOString().slice(0, 10);
-const out = { updated: today, source: "TCGplayer market price (Near Mint) via tcgcsv.com", prices, printings };
+const out = { updated: today, source: "TCGplayer market price (Near Mint) via tcgcsv.com", prices, printings, names };
 writeFileSync("prices.json", JSON.stringify(out));
 
 const histFile = "price-history.json";
