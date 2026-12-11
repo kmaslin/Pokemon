@@ -1,0 +1,37 @@
+name: Backfill past prices
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "Dates to backfill, space separated (YYYY-MM-DD)"
+        required: true
+  push:
+    paths:
+      - ".github/workflows/backfill.yml"
+permissions:
+  contents: write
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch archives and build snapshots
+        env:
+          DATES: ${{ github.event.inputs.dates || '2026-12-04 2026-12-08' }}
+        run: |
+          which 7z || sudo apt-get install -y p7zip-full
+          for d in $DATES; do
+            curl -sfL -o "arc-$d.7z" "https://tcgcsv.com/archive/tcgplayer/prices-$d.ppmd.7z" || { echo "No archive for $d"; continue; }
+            7z x -y -o"arc-$d" "arc-$d.7z" "$d/3/24831/prices" >/dev/null
+            node scripts/backfill-prices.mjs "$d" "arc-$d/$d/3/24831/prices"
+          done
+      - name: Commit
+        run: |
+          git config user.name "MaslinDex prices"
+          git config user.email "actions@users.noreply.github.com"
+          git add prices/
+          git diff --cached --quiet || git commit -m "Backfill past prices"
+          git pull --rebase -q origin main && git push
