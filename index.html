@@ -373,7 +373,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 9:00 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 9:10 AM</div>
     </div>
   </section>
 
@@ -1158,7 +1158,7 @@ rebuildSeq();
 // (Safari's toolbar sliding, the keyboard) just resize the pages, so the cards don't blink.
 let rt, lastW = window.innerWidth;
 window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if (Math.abs(window.innerWidth-lastW) > 2) { lastW = window.innerWidth; renderBinder(); } else sizePages(); },120); });
-if (API_URL) $("backupText").textContent = "Your checklist syncs to the Delta Reign Backend Google Sheet, so it's the same on every device. Changes made offline are saved here and sent when you're back online.";
+if (API_URL) $("backupText").textContent = "Your checklist syncs to the Delta Reign Backend Google Sheet, so it's the same on every device. Changes made offline are saved here and sent when you're back online. Every Sunday the sheet also saves a dated backup to the MaslinDex Backups folder in Google Drive (the last 8 weeks are kept), including a file you can bring back here with Import.";
 refresh();
 $("syncBtn").onclick = () => { if ($("syncBtn").classList.contains("locked")) openPw(true); else pull(); };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(false, true); });
