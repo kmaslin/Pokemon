@@ -159,6 +159,7 @@
   @media (max-width:600px){ .luck th:nth-child(4), .luck td:nth-child(4){display:none} .luck th,.luck td{padding:9px 5px} }
   .note{color:var(--muted); font-size:13px; line-height:1.45; margin-top:12px}
   .presets{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px}
+  .presets .chip.on{border-color:var(--accent); color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent)}
 
   /* Sheet modal */
   .scrim{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:20}
@@ -378,7 +379,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 2:15 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 3:15 PM</div>
     </div>
   </section>
 
@@ -387,7 +388,7 @@
       <div class="card" style="margin-bottom:16px">
         <h2>Your pulls vs. the odds</h2>
         <div class="sub" id="luckIntro" style="margin-bottom:10px"></div>
-        <div class="grid2" style="gap:18px">
+        <div class="grid2" style="gap:18px; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))">
           <div>
             <table class="luck">
               <thead><tr><th>Hits</th><th class="r">Expected</th><th class="r">You pulled</th><th class="r">Odds</th><th class="r">Your rate</th></tr></thead>
@@ -1153,10 +1154,18 @@ $("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist ever
   $("calcCard").value = "138";
   $("calcPacks").addEventListener("input", renderOdds);
   $("calcCard").addEventListener("input", renderOdds);
-  document.querySelectorAll(".presets [data-p]").forEach(b=>b.onclick=()=>{ const v=b.dataset.p==="opened"?Math.max(1,packEstimate().packs):+b.dataset.p; $("calcPacks").max=Math.max(216,v); $("calcPacks").value=v; renderOdds(); });
+  document.querySelectorAll(".presets [data-p]").forEach(b=>b.onclick=()=>{
+    const v = b.dataset.p==="opened" ? packEstimate().packs : +b.dataset.p;
+    if (!v) { toast("No packs yet. Check off some cards first."); return; }
+    $("calcPacks").max=Math.max(216,v); $("calcPacks").value=v; renderOdds();
+  });
 })();
 function renderOdds(){
   const p = +$("calcPacks").value; $("calcPacksLbl").textContent = p;
+  // The "opened" button shows its number, and the preset that matches the slider is highlighted.
+  const opened = packEstimate().packs, ob = document.querySelector('.presets [data-p="opened"]');
+  if (ob) ob.textContent = opened ? `Packs we've opened (≈ ${opened})` : "Packs we've opened (none yet)";
+  document.querySelectorAll(".presets [data-p]").forEach(b=>b.classList.toggle("on", (b.dataset.p==="opened" ? opened : +b.dataset.p) === p && (b.dataset.p==="opened" || +b.dataset.p !== opened)));
   $("calcTable").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
     const R=RAR[r];
     return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span></td><td class="r">${pct(atLeastOne(R.any,p))}</td><td class="r">${pct(atLeastOne(R.one,p))}</td><td class="r">${(p/R.any).toFixed(p/R.any<1?2:1)}</td></tr>`;
