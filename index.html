@@ -351,7 +351,7 @@
         <div class="shop" id="shopBox">
           <div class="needh">Shop the missing cards on TCGplayer</div>
           <div class="shopbtns" id="shopBtns"></div>
-          <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. When all three are in, run the <b>Cart Optimizer</b> to combine sellers and shipping. The Holofoil list includes the expensive secret rares, so delete any lines you don't want first.</div>
+          <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping. The chase cards have their own button, so the everyday lists stay cheap.</div>
         </div>
       </div>
       <div class="card wide2">
@@ -383,7 +383,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:00 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:10 PM</div>
     </div>
   </section>
 
@@ -1086,7 +1086,14 @@ function renderStats(){
   // (commons/uncommons Normal, rares and up Holofoil) for anything it doesn't list.
   const printOf = it => it.v==="rev" ? "Reverse Holofoil" : (PRINTS[it.k] || (["C","U"].includes(CARDS[it.n-1].r) ? "Normal" : "Holofoil"));
   const missing = ITEMS.filter(it=>it.v!=="sp" && !S.have[it.k]);
-  const shopLists = ["Normal","Holofoil","Reverse Holofoil"].map(pr => ({ label: pr, print: pr, items: missing.filter(it=>printOf(it)===pr) }));
+  const BIG = 20; // chase cards at or over this price get their own list
+  const isBig = it => (priceOf(it.k)||0) >= BIG;
+  const shopLists = [
+    { label:"Normal", print:"Normal", items: missing.filter(it=>printOf(it)==="Normal") },
+    { label:`Holofoil under $${BIG}`, print:"Holofoil", items: missing.filter(it=>printOf(it)==="Holofoil" && !isBig(it)) },
+    { label:"Reverse Holofoil", print:"Reverse Holofoil", items: missing.filter(it=>printOf(it)==="Reverse Holofoil") },
+    { label:`Chase cards $${BIG}+`, print:"Holofoil", items: missing.filter(it=>printOf(it)!=="Reverse Holofoil" && isBig(it)) },
+  ];
   SHOP = shopLists;
   $("shopBox").style.display = VIEW ? "none" : "";
   $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b><span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick only: ${l.print}</small></button>`).join("");
