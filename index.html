@@ -555,7 +555,8 @@ const PW_KEY = "deltaReign.familyPassword";
 let FAMILY_PW = ""; try { FAMILY_PW = localStorage.getItem(PW_KEY) || ""; } catch(e){}
 let pwAsked = false;
 function setSync(state){
-  const b = document.getElementById("syncBtn"); if (!b) return;
+  const b = document.getElementById("syncBtn"); if (!b || b.dataset.st === (state||"")) return;
+  b.dataset.st = state||"";
   b.className = "sync " + (state||"");
   b.querySelector("span").textContent = {ok:"Synced", busy:"Syncing…", off:"Offline — will sync", local:"Local only", locked:"Locked — tap to unlock"}[state] || "Local only";
 }
@@ -567,7 +568,9 @@ function queue(op){
   pending = pending.filter(p => !(op.op==="replace" || (op.op==="card" && p.op==="card" && p.k===op.k) || (op.op==="packs" && p.op==="packs")));
   pending.push(op); savePending(); flush();
 }
+const dataSig = () => JSON.stringify([S.have, S.extra, S.want, S.traded||{}, S.bought||{}, S.packs, S.images||{}, S.log||null]);
 function applyRemote(d){
+  const before = dataSig();
   S.have = d.have||{}; S.extra = d.extra||{}; S.want = d.want||{}; S.packs = d.packs||0;
   if (d.traded) S.traded = d.traded; // older backends don't send these; keep what this device has
   if (d.bought) S.bought = d.bought;
@@ -575,6 +578,7 @@ function applyRemote(d){
   if (d.images && JSON.stringify(d.images) !== JSON.stringify(S.images||{})) {
     S.images = d.images; for (const k in IMGTRY) delete IMGTRY[k]; BROKEN.clear();
   }
+  if (dataSig() === before) return; // nothing new from the sheet: leave the screen alone (no redraw, no flash)
   save(); refresh();
 }
 let syncGen = 0; // bumped by Undo so a save that was already on its way can't reopen the password box
@@ -601,11 +605,12 @@ async function flush(){
     if (ok && pending.length) flush();
   }
 }
-async function pull(first){
+async function pull(first, quiet){
   if (!API_URL) { setSync("local"); return; }
   if (pending.length) return flush();
   if (syncing) return;
-  syncing = true; setSync("busy");
+  syncing = true; if (!quiet) setSync("busy"); // background checks don't flash "Syncing…"
+
   try {
     const r = await fetch(API_URL + (API_URL.includes("?")?"&":"?") + "t=" + Date.now());
     const d = await r.json();
@@ -1041,8 +1046,8 @@ let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(
 if (API_URL) $("backupText").textContent = "Your checklist syncs to the Delta Reign Backend Google Sheet, so it's the same on every device. Changes made offline are saved here and sent when you're back online.";
 refresh();
 $("syncBtn").onclick = () => { if ($("syncBtn").classList.contains("locked")) openPw(true); else pull(); };
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); });
-setInterval(() => { if (document.visibilityState === "visible" && !$("scrim").classList.contains("on")) pull(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(false, true); });
+setInterval(() => { if (document.visibilityState === "visible" && !$("scrim").classList.contains("on")) pull(false, true); }, 30000);
 pull(true);
 
 // ---------- Family password ----------
