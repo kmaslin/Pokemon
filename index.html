@@ -394,7 +394,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 6:00 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 6:15 PM</div>
     </div>
   </section>
 
@@ -765,6 +765,7 @@ async function flush(){
     if (d.locked) { // the sheet wants the family password; keep the changes here until it's entered
       syncing = false; setSync("locked"); if (!pwAsked) { pwAsked = true; openPw(true); } return;
     }
+    if (!d.ok && /Unknown set|needs setup/.test(d.error||"")) { BACKEND_OK = false; syncing = false; setSync("update"); return; }
     if (!d.ok) throw new Error(d.error||"sync failed");
     if (!sheetKnows(d)) { BACKEND_OK = false; syncing = false; setSync("update"); return; }
     pending = pending.filter(p => !ops.includes(p)); savePending(); // keep anything changed while this save was on its way
@@ -786,6 +787,7 @@ async function pull(first, quiet){
   try {
     const r = await fetch(API_URL + (API_URL.includes("?")?"&":"?") + "set=" + SET_ID + "&t=" + Date.now());
     const d = await r.json();
+    if (!d.ok && /Unknown set|needs setup/.test(d.error||"")) { syncing = false; setSync("update"); return; } // the sheet's script doesn't have this set yet
     if (!d.ok) throw new Error(d.error||"sync failed");
     syncing = false;
     if (!sheetKnows(d)) { setSync("update"); return; } // the sheet's script doesn't know this set yet
