@@ -385,7 +385,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:45 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 1:00 PM</div>
     </div>
   </section>
 
@@ -978,7 +978,10 @@ async function loadPrices(){
     if (p && p.prices) { PRICES = p.prices; PRINTS = p.printings || {}; TCGNAMES = p.names || {}; PRICE_DATE = p.updated || ""; PRICE_HIST = Array.isArray(h) ? h : []; renderPrices(); }
     // The previous price update (a few days earlier), for the up/down arrows.
     const dates = await fetch("prices/index.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).catch(()=>[]);
-    const prevDate = (dates || []).filter(d => d < PRICE_DATE).pop();
+    // Compare with the update closest to a week before (falls back to the most recent earlier one).
+    const wk = new Date(new Date(PRICE_DATE + "T12:00:00") - 6 * 864e5).toISOString().slice(0,10);
+    const earlier = (dates || []).filter(d => d < PRICE_DATE);
+    const prevDate = earlier.filter(d => d <= wk).pop() || earlier.pop();
     if (prevDate) { const q = await fetch(`prices/${prevDate}.json`).then(r => r.ok ? r.json() : null).catch(()=>null); if (q && q.prices) { PREV = q.prices; PREV_DATE = prevDate; renderStats(); } }
   } catch(e) {}
   if (!PRICES) renderPrices();
