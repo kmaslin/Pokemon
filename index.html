@@ -344,17 +344,10 @@
         <h2>Big-ticket cards <span class="sub" style="font-weight:500">· over $2</span></h2>
         <div id="chaseList"></div>
       </div>
-      <div class="card" style="grid-column:1/-1">
-        <h2>Still needed <span class="sub" style="font-weight:500" id="needSub"></span></h2>
-        <div class="needh" id="needBaseH"></div>
-        <div class="chips" id="needBase"></div>
-        <div class="needh" id="needChaseH"></div>
-        <div class="chips" id="chaseNeed"></div>
-        <div class="shop" id="shopBox">
-          <div class="needh">Shop the missing cards on TCGplayer</div>
-          <div class="shopbtns" id="shopBtns"></div>
-          <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping. The chase cards have their own button, so the everyday lists stay cheap.</div>
-        </div>
+      <div class="card" id="shopBox" style="grid-column:1/-1">
+        <h2>Shop the missing cards <span class="sub" style="font-weight:500">· on TCGplayer</span></h2>
+        <div class="shopbtns" id="shopBtns"></div>
+        <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping. The chase cards have their own button, so the everyday lists stay cheap.</div>
       </div>
       <div class="card wide2">
         <h2>Trade pile</h2>
@@ -385,7 +378,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 1:00 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 1:15 PM</div>
     </div>
   </section>
 
@@ -1091,16 +1084,7 @@ function renderStats(){
     return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
   }).join("") + `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`;
   const chip = it => { const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>${RAR[c.r].short}</i>${pad(c.n)} ${c.name}</button>`; };
-  // Still needed: the base set, plus secret rares the Big-ticket list doesn't already cover (under $2).
   const sumP = list => list.reduce((t,it)=>t+(priceOf(it.k)||0),0);
-  const baseItems = missBase.map(n=>std.find(it=>it.n===n));
-  $("needBaseH").textContent = `Base set · ${missBase.length} left` + (PRICES && missBase.length ? ` · about ${money(sumP(baseItems))} as singles` : "");
-  $("needBase").innerHTML = missBase.length ? baseItems.map(chip).join("") : `<span class="sub">Base set complete!</span>`;
-  const need = std.filter(it=>it.n>103 && !S.have[it.k]);
-  const cheap = PRICES ? need.filter(it=>!((priceOf(it.k)||0) > 2)) : need;
-  $("needSub").textContent = PRICES ? "· cards over $2 are in Big-ticket cards" : "";
-  $("needChaseH").textContent = PRICES ? `Secret rares under $2 · ${cheap.length} left` + (cheap.length ? ` · about ${money(sumP(cheap))}` : "") : `Secret rares (104–141) · ${need.length} left`;
-  $("chaseNeed").innerHTML = cheap.length ? cheap.map(chip).join("") : `<span class="sub">${need.length ? "Nothing under $2 left. The rest are in Big-ticket cards." : "All 38 secret rares collected. Amazing!"}</span>`;
   // TCGplayer shopping lists, split by printing so each Mass Entry pass uses one printing filter.
   // One list per TCGplayer printing, so each Mass Entry pass needs exactly one box ticked.
   // Uses TCGplayer's own printing names from the weekly price file; falls back to the usual pattern
