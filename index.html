@@ -201,7 +201,7 @@
   /* view-only mode (?view): hide everything that changes the collection */
   .viewbadge{display:none; font-size:11px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:#fde68a; background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.4); border-radius:999px; padding:3px 8px; white-space:nowrap}
   .viewonly .viewbadge{display:inline-block}
-  .viewonly #quickBtn, .viewonly #packMinus, .viewonly #packPlus, .viewonly #backupCard{display:none}
+  .viewonly #packMinus, .viewonly #packPlus, .viewonly #backupCard{display:none}
   .viewonly .cb{pointer-events:none}
   .viewonly .packhint{display:none}
   .ver .vstat{font-size:15px; padding:4px 2px}
@@ -269,7 +269,6 @@
         <div class="dots" id="dots"></div>
         <button class="iconbtn" id="nextBtn" aria-label="Next page">›</button>
       </div>
-      <button class="pill" id="quickBtn" title="When on, tapping a pocket checks the card off right away (tap again to undo)">Quick tap: off</button>
     </div>
     <div class="spread" id="spread"></div>
   </section>
@@ -356,7 +355,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:35 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:40 AM</div>
     </div>
   </section>
 
@@ -721,7 +720,7 @@ function renderBinder(){
       b.innerHTML = `${art}<span class="n">${pad(it.n)}</span>${has?`<span class="chk">${pad(it.n)}</span>`:''}${S.want[it.k]?'<span class="star">★</span>':''}<span class="nm">${c.name}</span><span class="tags"><span class="rb">${RAR[c.r].short}</span>${vt?`<span class="vt ${it.v==="sp"?"sp":""}">${vt}</span>`:""}</span>${S.extra[it.k]?`<span class="ex">+${S.extra[it.k]}</span>`:''}`;
       const im = b.querySelector("img.art");
       if (im) wireImg(im, it.n, () => { b.classList.remove("pic"); im.remove(); const sh=b.querySelector(".sheen"); if (sh) sh.remove(); });
-      b.onclick = () => { if (S.quick){ toggleHave(it.k); } else openCard(it.n, it.k); };
+      b.onclick = () => openCard(it.n, it.k);
       el.appendChild(b);
     }
     const lbl = document.createElement("div"); lbl.className="pnum";
@@ -742,8 +741,6 @@ function renderBinder(){
   // keep the current page number in view when the row scrolls sideways (phones)
   const on = dots.querySelector("button.on");
   if (on && dots.scrollWidth > dots.clientWidth) dots.scrollLeft = on.offsetLeft - dots.clientWidth/2 + on.offsetWidth/2;
-  $("quickBtn").textContent = (window.innerWidth<=600 ? "Quick: " : "Quick tap: ") + (S.quick?"on":"off");
-  $("quickBtn").classList.toggle("on", S.quick);
   sizePages();
 }
 function flip(dir){
@@ -756,7 +753,6 @@ function flip(dir){
   save(); renderBinder();
 }
 $("prevBtn").onclick=()=>flip(-1); $("nextBtn").onclick=()=>flip(1);
-$("quickBtn").onclick=()=>{ S.quick=!S.quick; save(); renderBinder(); };
 (function swipe(){
   let x0=null,y0=null; const el=$("spread");
   el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
