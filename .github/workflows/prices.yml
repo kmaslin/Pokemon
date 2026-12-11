@@ -22,6 +22,6 @@ jobs:
         run: |
           git config user.name "MaslinDex prices"
           git config user.email "actions@users.noreply.github.com"
-          git add prices.json price-history.json prices/
+          git add prices*.json price-history*.json prices/
           git diff --cached --quiet || git commit -m "Weekly prices $(date +%F)"
           git pull --rebase -q origin main && git push
