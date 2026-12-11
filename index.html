@@ -385,7 +385,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 4:00 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 4:30 PM</div>
     </div>
   </section>
 
@@ -507,7 +507,9 @@ const SETS = {
   pb: {
     name: "Pitch Black", series: "Mega Evolution", released: "2026-07-17", slug: "pitch-black",
     code: "PBL", main: 84, store: "maslindex.pb", logo: "",
-    img: "",                // card pictures come from TCGplayer (product IDs saved by the price job)
+    // Pokécottage picture names: {num} = card number, {name} = name with underscores, {v} = Standard (C/U) or Holo.
+    img: "https://pokecottagecdn.com/mastersets/images/cards/pitch-black-master-set__2026-07-17__me5__{num}__{name}__{v}__large.webp",
+    imgNames: { 83: "Shadowy_Basic_Darkness_Energy" },
     tcg: { name: "Pitch Black" },
     files: { prices: "prices-pb.json", hist: "price-history-pb.json", snaps: "prices/pb" },
     // Booster box at TCGplayer market price, about $171.45 / 36 packs (Dec 2026).
@@ -574,10 +576,17 @@ const NUM = n => `${pad(n)}/${pad(MAIN)}`; // how the card prints its number, e.
 // Then Drive's thumbnail link, then the set's image server, then TCGplayer's picture.
 // If none load, the colored card shows instead.
 let PIDS = {}; // card number -> TCGplayer product ID (from the price file)
+// The set's own picture link for a card. {n} = 012, {num} = 12, {name} = Card_Name, {v} = Standard or Holo.
+function imgUrl(n){
+  const c = CARDS[n-1];
+  return SET.img.replace("{n}", pad(n)).replace("{num}", n)
+    .replace("{name}", (SET.imgNames||{})[n] || c.name.replace(/[^A-Za-z0-9-]+/g, "_"))
+    .replace("{v}", ["C","U"].includes(c.r) ? "Standard" : "Holo");
+}
 function imgSources(n){
   const id = (S.images||{})[String(n)], out = [];
   if (id) out.push(`https://lh3.googleusercontent.com/d/${id}=w800`, `https://drive.google.com/thumbnail?id=${id}&sz=w800`);
-  if (SET.img) out.push(SET.img.replace("{n}", pad(n)));
+  if (SET.img) out.push(imgUrl(n));
   if (PIDS[n]) out.push(`https://tcgplayer-cdn.tcgplayer.com/product/${PIDS[n]}_in_1000x1000.jpg`);
   return out;
 }
