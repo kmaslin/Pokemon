@@ -89,8 +89,11 @@ for (const [id, set] of Object.entries(SETS)) {
     if (have) {
       const anyHave = n => keysOf(n).some(k => have[k]) || have[n + "s"];
       point.base = sum(CARDS.filter(c => c.n <= set.main && !anyHave(c.n)).map(c => cheapest(c.n)));
-      point.full = sum(CARDS.filter(c => !anyHave(c.n)).map(c => cheapest(c.n)));
-      point.master = sum(versions.filter(k => !have[k]).map(k => prices[k]));
+      // Cards the app prices on their own (30th Celebration's RGB Mews) stay out of the full and master totals.
+      const apart = n => !!set.apart && set.apart.rar.includes(CARDS[n - 1].r);
+      point.full = sum(CARDS.filter(c => !anyHave(c.n) && !apart(c.n)).map(c => cheapest(c.n)));
+      point.master = sum(versions.filter(k => !have[k] && !apart(parseInt(k))).map(k => prices[k]));
+      if (set.apart) point.apart = sum(versions.filter(k => !have[k] && apart(parseInt(k))).map(k => prices[k]));
       point.owned = sum(Object.keys(have).filter(k => have[k]).map(k => prices[k]));
     }
     point.allCards = sum(versions.map(k => prices[k]));

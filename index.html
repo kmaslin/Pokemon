@@ -359,7 +359,7 @@
       <div class="card" id="shopBox" style="grid-column:1/-1">
         <h2>Shop the missing cards <span class="sub" style="font-weight:500">· on TCGplayer</span></h2>
         <div class="shopbtns" id="shopBtns"></div>
-        <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping. The chase cards have their own button, so the everyday lists stay cheap.</div>
+        <div class="sub" id="shopHelp" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping. The chase cards have their own button, so the everyday lists stay cheap.</div>
       </div>
       <div class="card" id="chaseCard" style="grid-column:1/-1">
         <h2>Big-ticket cards <span class="sub" style="font-weight:500">· over $2</span></h2>
@@ -394,7 +394,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 6:15 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 6:30 PM</div>
     </div>
   </section>
 
@@ -572,6 +572,17 @@ const SETS = {
     ratesNote: "TCGplayer's measured rates from more than 3,000 30th Celebration packs. RGB Mew was too rare for that count; its odds are a rough guess from one pull in about 4,000 packs that collectors counted.",
     order: ["C","R","PR","DR","IR","CC","SIR","FUR","RGB","E"],
     hits: ["DR","IR","CC","SIR","FUR","RGB"],
+    // Shopping lists by group (every card is Holofoil, so splitting by printing doesn't help here).
+    shop: [
+      { label: "Pikachu Rares", rar: ["PR"] },
+      { label: "Main set", sub: "Commons, rares and ex", rar: ["C","R","DR"] },
+      { label: "Illustration Rares", rar: ["IR"] },
+      { label: "Classic Collection", rar: ["CC"] },
+      { label: "Chase cards", sub: "SIR and Futuristic Rares", rar: ["SIR","FUR"] },
+      { label: "RGB Mew", rar: ["RGB"] }
+    ],
+    // Priced on their own so a few cards don't swamp the cost to finish.
+    apart: { rar: ["RGB"], label: "RGB Mew" },
     // Each pack: 3 main-set cards (an Illustration Rare or Classic card can take the third spot), 1 rare slot,
     // 1 of the 30 Pikachu, and 1 Basic Energy.
     pack: {
@@ -1158,10 +1169,13 @@ function costToFinish(){
   const anyV = n => versionsOf(n).some(it=>have(it.k));
   const cheap = n => Math.min(...keys(n).map(k => priceOf(k) ?? Infinity));
   const add = arr => arr.reduce((t,v)=>t+(isFinite(v)?v:0),0);
+  const apart = c => SET.apart && SET.apart.rar.includes(c.r); // priced on their own (30th Celebration's RGB Mews)
   return {
     base: add(CARDS.filter(c=>c.n<=MAIN && !anyV(c.n)).map(c=>cheap(c.n))),
-    full: add(CARDS.filter(c=>!anyV(c.n)).map(c=>cheap(c.n))),
-    master: add(ITEMS.filter(it=>it.v!=="sp" && !have(it.k)).map(it=>priceOf(it.k))),
+    full: add(CARDS.filter(c=>!anyV(c.n) && !apart(c)).map(c=>cheap(c.n))),
+    master: add(ITEMS.filter(it=>it.v!=="sp" && !have(it.k) && !apart(CARDS[it.n-1])).map(it=>priceOf(it.k))),
+    apart: add(ITEMS.filter(it=>it.v!=="sp" && !have(it.k) && apart(CARDS[it.n-1])).map(it=>priceOf(it.k))),
+    apartLeft: ITEMS.filter(it=>it.v!=="sp" && !have(it.k) && apart(CARDS[it.n-1])).length,
     owned: add(ITEMS.filter(it=>have(it.k)).map(it=>priceOf(it.v==="sp" ? String(it.n) : it.k))),
     spares: add(ITEMS.filter(it=>S.extra[it.k]).map(it=>(priceOf(it.v==="sp" ? String(it.n) : it.k)||0)*S.extra[it.k])),
   };
@@ -1179,8 +1193,9 @@ function renderPrices(){
   const box = (label, v, sub) => `<div class="pbox"><span>${label}</span><b>${money(v)}</b>${sub?`<small>${sub}</small>`:""}</div>`;
   $("priceNums").innerHTML = box("Your binder is worth", c.owned, c.spares ? `plus ${money(c.spares)} in spares` : "")
     + box("To finish the base set", c.base, `001–${pad(MAIN)}, cheapest version`)
-    + box("To finish the full set", c.full, SET.fullLabel ? "every card, cheapest version" : `001–${pad(TOTAL)}, cheapest version`)
-    + box("To finish the master set", c.master, "every version in packs");
+    + box("To finish the full set", c.full, (SET.fullLabel ? "every card, cheapest version" : `001–${pad(TOTAL)}, cheapest version`) + (SET.apart ? ", without " + SET.apart.label : ""))
+    + box("To finish the master set", c.master, "every version in packs" + (SET.apart ? ", without " + SET.apart.label : ""))
+    + (SET.apart ? box(`To finish ${SET.apart.label}`, c.apart, c.apartLeft ? `${c.apartLeft} still needed, priced on their own` : "all caught!") : "");
   // Cost-to-finish over time: one point per weekly update, plus today from the cards you have right now.
   const pts = PRICE_HIST.filter(h => h.master != null).map(h => ({date:h.date, base:h.base, full:h.full, master:h.master}));
   const todayIso = new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
@@ -1267,7 +1282,7 @@ function renderStats(){
   const missing = ITEMS.filter(it=>it.v!=="sp" && !S.have[it.k] && sold(it));
   const BIG = 20; // chase cards at or over this price get their own list
   const isBig = it => (priceOf(it.k)||0) >= BIG;
-  const shopLists = [
+  const shopLists = SET.shop ? SET.shop.map(g => ({ label: g.label, sub: g.sub, print: "Holofoil", items: missing.filter(it=>g.rar.includes(CARDS[it.n-1].r)) })) : [
     { label:"Normal", print:"Normal", items: missing.filter(it=>printOf(it)==="Normal") },
     { label:`Holofoil under $${BIG}`, print:"Holofoil", items: missing.filter(it=>printOf(it)==="Holofoil" && !isBig(it)) },
     { label:"Reverse Holofoil", print:"Reverse Holofoil", items: missing.filter(it=>printOf(it)==="Reverse Holofoil") },
@@ -1275,7 +1290,8 @@ function renderStats(){
   ];
   SHOP = shopLists;
   $("shopBox").style.display = VIEW ? "none" : "";
-  $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b><span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick only: ${l.print}</small>${(t => t ? `<em class="trend ${t.dir}">${Math.abs(t.d) < 0.005 ? `▶ No change since ${shortDate(PREV_DATE)}` : `${t.dir==="up"?"▲":t.dir==="down"?"▼":"▶"} ${t.d>=0?"+":"−"}${money(Math.abs(t.d))} (${t.pct>=0?"+":"−"}${Math.abs(t.pct).toFixed(1)}%) since ${shortDate(PREV_DATE)}`}</em>` : "")(trendOf(l.items))}</button>`).join("")
+  if (SET.shop) $("shopHelp").innerHTML = `Each button opens TCGplayer Mass Entry with that group filled in (it's also copied, in case you need to paste it). Every ${SET.name} card is Holofoil, so in TCGplayer's pop-up tick only <b>Holofoil</b>, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping.${(SET.apart ? ` ${SET.apart.label} has its own button, so it never sneaks into the other lists.` : "")}`;
+  $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b>${l.sub?`<small style="margin-top:-2px">${l.sub}</small>`:""}<span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick only: ${l.print}</small>${(t => t ? `<em class="trend ${t.dir}">${Math.abs(t.d) < 0.005 ? `▶ No change since ${shortDate(PREV_DATE)}` : `${t.dir==="up"?"▲":t.dir==="down"?"▼":"▶"} ${t.d>=0?"+":"−"}${money(Math.abs(t.d))} (${t.pct>=0?"+":"−"}${Math.abs(t.pct).toFixed(1)}%) since ${shortDate(PREV_DATE)}`}</em>` : "")(trendOf(l.items))}</button>`).join("")
     + (PRICES && !PREV ? `<div class="sub" style="grid-column:1/-1">Price arrows appear after the next price update (Mondays and Thursdays).</div>` : "");
   $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${LBL(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   // Trade pile: the 10 most valuable spares, then a count of the rest.
