@@ -1,7 +1,7 @@
 // Weekly price update for MaslinDex (Delta Reign).
 // Pulls TCGplayer market prices (Near Mint) from TCGCSV, reads the family collection from the
 // Google Sheet backend, then writes prices.json and appends a point to price-history.json.
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 
 const GROUP = 24831; // TCGplayer group "ME06: Delta Reign"
 const BASE = `https://tcgcsv.com/tcgplayer/3/${GROUP}`;
@@ -40,6 +40,15 @@ const sum = a => Math.round(a.reduce((t, x) => t + (isFinite(x) ? x : 0), 0) * 1
 const today = new Date().toISOString().slice(0, 10);
 const out = { updated: today, source: "TCGplayer market price (Near Mint) via tcgcsv.com", prices, printings, names };
 writeFileSync("prices.json", JSON.stringify(out));
+
+// Dated snapshot of every price, kept forever, so the app can show whether prices are rising or falling.
+mkdirSync("prices", { recursive: true });
+writeFileSync(`prices/${today}.json`, JSON.stringify({ date: today, prices }));
+const idxFile = "prices/index.json";
+const dates = existsSync(idxFile) ? JSON.parse(readFileSync(idxFile, "utf8")) : [];
+if (!dates.includes(today)) dates.push(today);
+dates.sort();
+writeFileSync(idxFile, JSON.stringify(dates));
 
 const histFile = "price-history.json";
 const hist = existsSync(histFile) ? JSON.parse(readFileSync(histFile, "utf8")) : [];
