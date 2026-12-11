@@ -564,14 +564,16 @@ function applyRemote(d){
   }
   save(); refresh();
 }
+let syncGen = 0; // bumped by Undo so a save that was already on its way can't reopen the password box
 async function flush(){
   if (!API_URL || syncing || !pending.length) return;
   syncing = true; setSync("busy");
-  const ops = pending.slice();
+  const ops = pending.slice(), myGen = syncGen;
   let ok = false;
   try {
     const r = await fetch(API_URL, {method:"POST", body:JSON.stringify({op:"batch", ops, key:FAMILY_PW})});
     const d = await r.json();
+    if (myGen !== syncGen) return; // the changes were undone while this was in flight
     if (d.locked) { // the sheet wants the family password; keep the changes here until it's entered
       syncing = false; setSync("locked"); if (!pwAsked) { pwAsked = true; openPw(true); } return;
     }
@@ -580,9 +582,9 @@ async function flush(){
     if (!pending.length) applyRemote(d);
     setSync("ok"); ok = true;
   } catch(e) {
-    setSync("off"); clearTimeout(retryT); retryT = setTimeout(flush, 15000);
+    if (myGen === syncGen) { setSync("off"); clearTimeout(retryT); retryT = setTimeout(flush, 15000); }
   } finally {
-    syncing = false;
+    if (myGen === syncGen) syncing = false;
     if (ok && pending.length) flush();
   }
 }
@@ -1030,6 +1032,7 @@ $("pwInput").addEventListener("keydown", e=>{ if (e.key==="Enter") savePw(); });
 // Undo: drop the changes waiting on this device and reload the collection as it is in the sheet
 async function undoPending(){
   pending = []; savePending(); clearTimeout(retryT); closePw(); pwAsked = false;
+  syncGen++; syncing = false;
   await pull();
   toast("Changes undone");
 }
