@@ -205,7 +205,14 @@
   .viewonly .cb{pointer-events:none}
   .viewonly .packhint{display:none}
   .ver .vstat{font-size:15px; padding:4px 2px}
-  .ver .others{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px}
+  .logrow{display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
+  .logrow:last-child{border-bottom:0}
+  .logrow .lt{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+  .logrow small{color:var(--muted)}
+  .logrow .lc{color:var(--muted); text-align:right}
+  .logrow .lc.good{color:var(--accent)} .logrow .lc.bad{color:#ffb45c}
+  @media (max-width:600px){ .logrow{grid-template-columns:1fr auto; row-gap:2px} .logrow .lt{grid-column:1/-1} }
+  .others{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px}
   .gone{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,170,60,.12);color:#ffb45c;font-size:13px;font-weight:600}
 .trow{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--muted)}
   .ver .trow span{flex:1}
@@ -356,6 +363,11 @@
         </div>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
+      </div>
+      <div class="card" id="logCard" style="grid-column:1/-1">
+        <h2>Recent changes</h2>
+        <div class="sub" id="logNote" style="margin-bottom:8px"></div>
+        <div id="logList"></div>
       </div>
     </div>
   </section>
@@ -559,6 +571,7 @@ function applyRemote(d){
   S.have = d.have||{}; S.extra = d.extra||{}; S.want = d.want||{}; S.packs = d.packs||0;
   if (d.traded) S.traded = d.traded; // older backends don't send these; keep what this device has
   if (d.bought) S.bought = d.bought;
+  S.log = Array.isArray(d.log) ? d.log : null; // null = backend without a change log yet
   if (d.images && JSON.stringify(d.images) !== JSON.stringify(S.images||{})) {
     S.images = d.images; for (const k in IMGTRY) delete IMGTRY[k]; BROKEN.clear();
   }
@@ -893,7 +906,27 @@ $("list").addEventListener("click", e=>{
 
 // ---------- Stats ----------
 function ring(id, idPct, frac){ $(id).setAttribute("stroke-dashoffset", 314.16*(1-frac)); $(idPct).textContent = Math.round(frac*100)+"%"; }
+function logWhen(iso){
+  const d = new Date(iso); if (isNaN(d)) return "";
+  const t = d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  const day = new Date(); day.setHours(0,0,0,0);
+  const diff = Math.round((day - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return diff===0 ? `Today ${t}` : diff===1 ? `Yesterday ${t}` : `${d.toLocaleDateString([], {month:"short", day:"numeric"})}, ${t}`;
+}
+function renderLog(){
+  $("logCard").style.display = (!API_URL || VIEW) ? "none" : "";
+  if (!API_URL || VIEW) return;
+  if (!S.log) { $("logNote").textContent = "Turn this on by pasting the latest Code.gs into Apps Script, then Deploy → Manage deployments → Edit → New version."; $("logList").innerHTML = ""; return; }
+  $("logNote").textContent = S.log.length ? "The last 30 changes saved to the family sheet, newest first. Tap one to open that card. The full history is on the sheet's Log tab." : "Nothing logged yet. Changes show up here once they're saved to the family sheet.";
+  $("logList").innerHTML = S.log.map(e=>{
+    const it = BYKEY[e.k], c = it && CARDS[it.n-1];
+    const what = c ? `<b>${pad(it.n)} ${c.name}</b>${it.v==="std"?"":` <small>${verLabel(it)}</small>`}` : `<b>Collection</b>`;
+    const tag = /Caught/.test(e.change) ? "good" : /Need/.test(e.change) ? "bad" : "";
+    return `<button class="logrow" ${c?`data-o="${it.n}" data-k="${it.k}"`:"disabled"}><span class="lt">${logWhen(e.t)}</span><span class="lw">${what}</span><span class="lc ${tag}">${e.change.replace(/</g,"&lt;")}</span></button>`;
+  }).join("");
+}
 function renderStats(){
+  renderLog();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
   const h = countHave(std), all = countHave(ITEMS);
   $("stHave").textContent = h; ring("ringArc","ringPct", h/TOTAL);
