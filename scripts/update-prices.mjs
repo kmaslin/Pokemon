@@ -21,11 +21,12 @@ for (const p of products) {
   const m = num && String(num.value).match(/^0*(\d+)\s*\//);
   if (m) numOf[p.productId] = +m[1];
 }
-const prices = {};
+const prices = {}, printings = {};
 for (const row of priceRows) {
   const n = numOf[row.productId]; if (!n || n > CARDS.length) continue;
-  const v = row.marketPrice ?? row.midPrice; if (v == null) continue;
   const k = row.subTypeName === "Reverse Holofoil" ? n + "r" : String(n);
+  printings[k] = row.subTypeName; // TCGplayer's printing name: Normal, Holofoil or Reverse Holofoil
+  const v = row.marketPrice ?? row.midPrice; if (v == null) continue;
   prices[k] = Math.round(v * 100) / 100;
 }
 
@@ -37,7 +38,7 @@ const keysOf = n => [String(n), ...(n <= 103 && !NO_REV.has(n) ? [n + "r"] : [])
 const cheapest = n => Math.min(...keysOf(n).map(k => prices[k] ?? Infinity));
 const sum = a => Math.round(a.reduce((t, x) => t + (isFinite(x) ? x : 0), 0) * 100) / 100;
 const today = new Date().toISOString().slice(0, 10);
-const out = { updated: today, source: "TCGplayer market price (Near Mint) via tcgcsv.com", prices };
+const out = { updated: today, source: "TCGplayer market price (Near Mint) via tcgcsv.com", prices, printings };
 writeFileSync("prices.json", JSON.stringify(out));
 
 const histFile = "price-history.json";

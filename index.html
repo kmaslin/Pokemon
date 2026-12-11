@@ -351,7 +351,7 @@
         <div class="shop" id="shopBox">
           <div class="needh">Shop the missing cards on TCGplayer</div>
           <div class="shopbtns" id="shopBtns"></div>
-          <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). In TCGplayer's pop-up, tick only the printing shown on the button, then Add to Cart. When all three are in, run the <b>Cart Optimizer</b> to combine sellers and shipping.</div>
+          <div class="sub" style="margin-top:8px">Each button opens TCGplayer Mass Entry with that list filled in (it's also copied, in case you need to paste it). They match TCGplayer's printings, so in its pop-up tick only that one box, then Add to Cart. When all three are in, run the <b>Cart Optimizer</b> to combine sellers and shipping. The Holofoil list includes the expensive secret rares, so delete any lines you don't want first.</div>
         </div>
       </div>
       <div class="card wide2">
@@ -383,7 +383,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 11:45 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:00 PM</div>
     </div>
   </section>
 
@@ -953,7 +953,7 @@ function renderLog(){
   }).join("");
 }
 // ---------- Prices (updated weekly by a GitHub Action into prices.json / price-history.json) ----------
-let PRICES = null, PRICE_DATE = "", PRICE_HIST = [];
+let PRICES = null, PRICE_DATE = "", PRICE_HIST = [], PRINTS = {};
 const priceOf = k => PRICES ? PRICES[k] ?? null : null;
 const money = v => v >= 100 ? "$" + Math.round(v).toLocaleString() : "$" + v.toFixed(2);
 const cents = v => "$" + v.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -963,7 +963,7 @@ async function loadPrices(){
       fetch("prices.json?t=" + Date.now()).then(r => r.ok ? r.json() : null),
       fetch("price-history.json?t=" + Date.now()).then(r => r.ok ? r.json() : []).catch(()=>[])
     ]);
-    if (p && p.prices) { PRICES = p.prices; PRICE_DATE = p.updated || ""; PRICE_HIST = Array.isArray(h) ? h : []; renderPrices(); }
+    if (p && p.prices) { PRICES = p.prices; PRINTS = p.printings || {}; PRICE_DATE = p.updated || ""; PRICE_HIST = Array.isArray(h) ? h : []; renderPrices(); }
   } catch(e) {}
   if (!PRICES) renderPrices();
 }
@@ -1081,14 +1081,15 @@ function renderStats(){
   $("needChaseH").textContent = PRICES ? `Secret rares under $2 · ${cheap.length} left` + (cheap.length ? ` · about ${money(sumP(cheap))}` : "") : `Secret rares (104–141) · ${need.length} left`;
   $("chaseNeed").innerHTML = cheap.length ? cheap.map(chip).join("") : `<span class="sub">${need.length ? "Nothing under $2 left. The rest are in Big-ticket cards." : "All 38 secret rares collected. Amazing!"}</span>`;
   // TCGplayer shopping lists, split by printing so each Mass Entry pass uses one printing filter.
-  const shopLists = [
-    { label:"Regular", print:"Normal + Holofoil", items: ITEMS.filter(it=>it.v==="std" && it.n<=103 && !S.have[it.k]) },
-    { label:"Reverse holos", print:"Reverse Holofoil", items: ITEMS.filter(it=>it.v==="rev" && !S.have[it.k]) },
-    { label:"Premium (104–141)", print:"Holofoil", items: ITEMS.filter(it=>it.v==="std" && it.n>103 && !S.have[it.k]) },
-  ];
+  // One list per TCGplayer printing, so each Mass Entry pass needs exactly one box ticked.
+  // Uses TCGplayer's own printing names from the weekly price file; falls back to the usual pattern
+  // (commons/uncommons Normal, rares and up Holofoil) for anything it doesn't list.
+  const printOf = it => it.v==="rev" ? "Reverse Holofoil" : (PRINTS[it.k] || (["C","U"].includes(CARDS[it.n-1].r) ? "Normal" : "Holofoil"));
+  const missing = ITEMS.filter(it=>it.v!=="sp" && !S.have[it.k]);
+  const shopLists = ["Normal","Holofoil","Reverse Holofoil"].map(pr => ({ label: pr, print: pr, items: missing.filter(it=>printOf(it)===pr) }));
   SHOP = shopLists;
   $("shopBox").style.display = VIEW ? "none" : "";
-  $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b><span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick: ${l.print}</small></button>`).join("");
+  $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b><span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick only: ${l.print}</small></button>`).join("");
   $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   // Trade pile: the 10 most valuable spares, then a count of the rest.
   const ex = ITEMS.filter(it=>S.extra[it.k]);
