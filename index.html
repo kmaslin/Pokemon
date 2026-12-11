@@ -208,6 +208,10 @@
   .sd{margin:10px 0 14px} .sdh{display:flex; align-items:baseline; gap:8px} .sdh .sdp{margin-left:auto; font-weight:800; font-size:20px; font-variant-numeric:tabular-nums}
   .sd .bar{height:12px; border-radius:6px; background:#18233a; overflow:hidden; margin-top:6px} .sd .bar i{display:block; height:100%; border-radius:6px}
   .sdc{margin-top:4px; font-variant-numeric:tabular-nums}
+  .needh{font-weight:700; margin:14px 0 8px} #needBaseH{margin-top:2px}
+  @media (min-width:700px){ .wide2{grid-column:span 2} }
+  .kv{margin-top:12px; border-top:1px solid var(--line)} .kv div{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line)} .kv b{font-variant-numeric:tabular-nums}
+  #baseFinish{margin-top:2px}
   .logrow{display:grid; grid-template-columns:130px 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
   .logrow:last-child{border-bottom:0}
   .logrow .lt{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
@@ -300,56 +304,47 @@
       <div class="card">
         <h2>Set completion</h2>
         <div id="setDone"></div>
-        <div class="sub" style="margin-top:10px">A card counts once you have any version of it. Secret rares (104–141): <span id="stChase"></span></div>
+        <div class="sub" id="baseFinish"></div>
       </div>
       <div class="card">
-        <h2>Master set</h2>
-        <div class="big">
-          <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#18233a" stroke-width="14"/><circle id="ringArc2" cx="60" cy="60" r="50" fill="none" stroke="url(#fg)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314.16" stroke-dashoffset="314.16"/><defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".5" stop-color="#93c5fd"/><stop offset="1" stop-color="#86efac"/></linearGradient></defs><text id="ringPct2" x="60" y="67" text-anchor="middle" fill="#e8eefc" font-size="22" font-weight="800">0%</text></svg>
-          <div>
-            <div class="bignum" id="stMaster">0</div>
-            <div class="sub">of 233 with every version</div>
-            <div class="sub" id="stRev" style="margin-top:8px"></div>
-            <div class="sub" id="stSp"></div>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Packs opened</h2>
+        <h2>Packs</h2>
         <div class="counter">
           <div class="bignum" id="packCount">0</div>
-          <div class="sub" style="flex:1">Estimated from the cards you've entered: each pack has 10 cards (4 commons, 3 uncommons, 1 rare, 2 reverse holos).</div>
+          <div class="sub" style="flex:1">packs opened, estimated from the cards you've entered</div>
         </div>
-        <div class="sub" id="packHealth" style="margin-top:12px"></div>
-        <div class="sub" id="packSpend" style="margin-top:14px"></div>
+        <div class="sub" id="packSpend" style="margin-top:8px"></div>
+        <div class="kv" id="packNext"></div>
+        <div class="sub" id="packHealth" style="margin-top:10px"></div>
       </div>
       <div class="card">
         <h2>By rarity</h2>
         <div id="byRarity"></div>
       </div>
-      <div class="card">
-        <h2>Chase cards still needed</h2>
+      <div class="card" style="grid-column:1/-1">
+        <h2>Still needed</h2>
+        <div class="needh" id="needBaseH"></div>
+        <div class="chips" id="needBase"></div>
+        <div class="needh" id="needChaseH"></div>
         <div class="chips" id="chaseNeed"></div>
+      </div>
+      <div class="card wide2">
+        <h2>Trade pile</h2>
+        <div class="sub" id="extrasTotal" style="margin-bottom:8px"></div>
+        <div class="chips" id="extras"></div>
+        <div id="tradedBox"><div class="needh">Traded away</div><div class="chips" id="tradedList"></div></div>
+        <div id="boughtBox"><div class="needh">Bought or traded for <span class="sub">(not counted as pulls)</span></div><div class="chips" id="boughtList"></div></div>
       </div>
       <div class="card">
         <h2>Special prints</h2>
+        <div class="sub" style="margin-bottom:4px">Not in booster packs. These come in other products.</div>
         <div id="spList"></div>
       </div>
-      <div class="card">
-        <h2>Trade pile (extras)</h2>
-        <div class="chips" id="extras"></div>
+      <div class="card" id="logCard" style="grid-column:1/-1">
+        <h2>Recent changes</h2>
+        <div class="sub" id="logNote" style="margin-bottom:8px"></div>
+        <div id="logList"></div>
       </div>
-      <div class="card">
-        <h2>Traded away</h2>
-        <div class="sub" id="tradedTotal" style="margin-bottom:8px"></div>
-        <div class="chips" id="tradedList"></div>
-      </div>
-      <div class="card">
-        <h2>Bought or traded for</h2>
-        <div class="sub" style="margin-bottom:8px">Cards you got without opening a pack. They're in your collection but don't count toward packs opened or your luck.</div>
-        <div class="chips" id="boughtList"></div>
-      </div>
-      <div class="card" id="backupCard">
+      <div class="card" id="backupCard" style="grid-column:1/-1">
         <h2>Backup</h2>
         <p class="sub" style="margin-top:0" id="backupText">Your checklist is saved on this iPad only, in Safari's storage for this site. Export a backup now and then, or to move it to another device.</p>
         <div class="rowbtns" style="flex-wrap:wrap">
@@ -360,12 +355,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="card" id="logCard" style="grid-column:1/-1">
-        <h2>Recent changes</h2>
-        <div class="sub" id="logNote" style="margin-bottom:8px"></div>
-        <div id="logList"></div>
-      </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-10 11:50 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:05 AM</div>
     </div>
   </section>
 
@@ -927,39 +917,62 @@ function renderLog(){
     return `<button class="logrow" ${c?`data-o="${it.n}" data-k="${it.k}"`:"disabled"}><span class="lt">${logWhen(e.t)}</span><span class="lw">${what}</span><span class="lc ${tag}">${e.change.replace(/</g,"&lt;")}</span></button>`;
   }).join("");
 }
+// Chance a given version turns up in one booster pack (same pull rates as the Odds tab).
+function packQ(it){
+  if (it.v==="sp") return 0;
+  if (it.v==="rev") { const R = ITEMS.filter(x=>x.v==="rev").length; return 1-(1-1/R)*(1-(1-1/RAR.IR.any-1/RAR.SIR.any)/R); }
+  const r = CARDS[it.n-1].r, cnt = CARDS.filter(c=>c.r===r).length;
+  if (r==="C") return 4/cnt; if (r==="U") return 3/cnt;
+  if (r==="R") return (1-1/RAR.DR.any-1/RAR.UR.any-1/RAR.MHR.any)/cnt;
+  return 1/(RAR[r].any*cnt);
+}
+const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
 function renderStats(){
   renderLog();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
-  const h = countHave(std), all = countHave(ITEMS);
+  const all = countHave(ITEMS);
   const anyVer = n => ITEMS.some(it=>it.n===n && S.have[it.k]);
   let base=0, full=0; for (let n=1; n<=TOTAL; n++) if (anyVer(n)) { full++; if (n<=103) base++; }
   const lvl = (name, sub, got, of, fill) => `<div class="sd"><div class="sdh"><b>${name}</b> <span class="sub">${sub}</span><span class="sdp">${Math.floor(got/of*100)}%</span></div><div class="bar"><i style="width:${got/of*100}%; ${fill}"></i></div><div class="sub sdc">${got} / ${of}</div></div>`;
-  $("setDone").innerHTML = lvl("Base set","cards 001–103",base,103,"background:var(--accent)")
-    + lvl("Full set","001–141 with secret rares",full,TOTAL,"background:var(--gold)")
+  $("setDone").innerHTML = lvl("Base set","001–103, any version",base,103,"background:var(--accent)")
+    + lvl("Full set","001–141, any version",full,TOTAL,"background:var(--gold)")
     + lvl("Master set","every version",all,ITEMS.length,"background:var(--foil)");
-  $("stChase").textContent = `${countHave(std.filter(it=>it.n>103))} / 38`;
-  $("stMaster").textContent = all; ring("ringArc2","ringPct2", all/ITEMS.length);
-  $("stRev").textContent = `Reverse holos: ${countHave(rev)} / ${rev.length}`;
-  $("stSp").textContent = `Special prints: ${countHave(sp)} / ${sp.length}`;
+  // What the next pack is likely to add, and how far the base set is from done.
+  const missBase = []; for (let n=1; n<=103; n++) if (!anyVer(n)) missBase.push(n);
+  const qAny = n => 1 - versionsOf(n).reduce((p,it)=>p*(1-packQ(it)),1);
+  const nextAll = ITEMS.filter(it=>!S.have[it.k]).reduce((t,it)=>t+packQ(it),0);
+  const nextBase = missBase.reduce((t,n)=>t+qAny(n),0);
+  let finish = 0;
+  if (missBase.length) { const qs = missBase.map(qAny); for (let k=1; k<=5000; k++) { if (qs.reduce((p,q)=>p*(1-Math.pow(1-q,k)),1) >= 0.5) { finish=k; break; } } }
+  $("baseFinish").innerHTML = !missBase.length ? "Base set complete!" :
+    `Base set: ${missBase.length} to go. Typically about <b>${finish}</b> more pack${finish===1?"":"s"} to finish from packs, or buy the last few as singles.`;
+  $("packNext").innerHTML = `<div><span>Next pack, new for your binder</span><b>≈ ${nextAll.toFixed(1)}</b></div><div><span>Next pack, new for the base set</span><b>≈ ${nextBase.toFixed(1)}</b></div>`;
   $("byRarity").innerHTML = RORDER.map(r=>{
     const list = std.filter(it=>CARDS[it.n-1].r===r), got = countHave(list);
     return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
   }).join("") + `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`;
+  const chip = it => { const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>${RAR[c.r].short}</i>${pad(c.n)} ${c.name}</button>`; };
+  $("needBaseH").textContent = `Base set · ${missBase.length} left`;
+  $("needBase").innerHTML = missBase.length ? missBase.map(n=>chip(std.find(it=>it.n===n))).join("") : `<span class="sub">Base set complete!</span>`;
   const need = std.filter(it=>it.n>103 && !S.have[it.k]);
-  $("chaseNeed").innerHTML = need.length ? need.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>${RAR[c.r].short}</i>${pad(c.n)} ${c.name}</button>`; }).join("") : `<span class="sub">All 38 secret rares collected. Amazing!</span>`;
+  $("needChaseH").textContent = `Secret rares (104–141) · ${need.length} left`;
+  $("chaseNeed").innerHTML = need.length ? need.map(chip).join("") : `<span class="sub">All 38 secret rares collected. Amazing!</span>`;
   $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   const ex = ITEMS.filter(it=>S.extra[it.k]);
   $("extras").innerHTML = ex.length ? ex.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.extra[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">No extras yet. Add them from a card's details.</span>`;
+  const spares = ex.reduce((t,it)=>t+S.extra[it.k],0);
+  $("extrasTotal").textContent = spares ? `${spares} spare${spares===1?"":"s"} of ${ex.length} different card${ex.length===1?"":"s"}. Tap one to open it.` : "";
   const est = packEstimate();
   $("packCount").textContent = est.packs ? "≈ " + est.packs : "0";
   $("packHealth").textContent = missingHint(est);
-  $("packSpend").textContent = est.packs ? `About $${(est.packs*PACK_PRICE).toFixed(2)} spent, at $${PACK_PRICE.toFixed(2)} a pack (Delta Reign booster box market price).` : "";
+  $("packSpend").innerHTML = est.packs ? `About <b>$${(est.packs*PACK_PRICE).toFixed(0)}</b> at $${PACK_PRICE.toFixed(2)} a pack, or $${(est.packs*PACK_PRICE/Math.max(1,est.total-countSpares())).toFixed(2)} per card in the binder.` : "";
   const bo = ITEMS.filter(it=>(S.bought||{})[it.k]);
   $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
   const tr = ITEMS.filter(it=>(S.traded||{})[it.k]);
   const trTotal = tr.reduce((s,it)=>s+S.traded[it.k],0);
   $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
-  $("tradedTotal").textContent = trTotal ? `${trTotal} card${trTotal===1?"":"s"} traded away. ${trTotal===1?"It still counts as your pull.":"They still count as your pulls."}` : "";
+  $("tradedBox").style.display = tr.length ? "" : "none";
+  $("boughtBox").style.display = bo.length ? "" : "none";
 }
 $("v-stats").addEventListener("click", e=>{
   const t=e.target.closest("[data-t]"), o=e.target.closest("[data-o]");
