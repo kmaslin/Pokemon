@@ -24,7 +24,7 @@ jobs:
         run: |
           which 7z || sudo apt-get install -y p7zip-full
           for d in $DATES; do
-            curl -sfL -o "arc-$d.7z" "https://tcgcsv.com/archive/tcgplayer/prices-$d.ppmd.7z" || { echo "No archive for $d"; continue; }
+            curl -sfL -A "MaslinDex/1.0" -o "arc-$d.7z" "https://tcgcsv.com/archive/tcgplayer/prices-$d.ppmd.7z" || { echo "No archive for $d"; continue; }
             7z x -y -o"arc-$d" "arc-$d.7z" "$d/3/24831/prices" >/dev/null
             node scripts/backfill-prices.mjs "$d" "arc-$d/$d/3/24831/prices"
           done

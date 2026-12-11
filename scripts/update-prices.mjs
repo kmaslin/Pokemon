@@ -11,7 +11,7 @@ const RAW = html.match(/const RAW = `([\s\S]*?)`/)[1];
 const NO_REV = new Set(JSON.parse("[" + html.match(/const NO_REV = new Set\(\[([^\]]*)\]\)/)[1] + "]"));
 const CARDS = RAW.split(";").map((s, i) => { const [name, r] = s.split("|"); return { n: i + 1, name, r }; });
 
-const get = async url => { const r = await fetch(url, { headers: { "User-Agent": "MaslinDex price updater" } }); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); };
+const get = async url => { const r = await fetch(url, { headers: { "User-Agent": "MaslinDex/1.0" } }); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); };
 const products = (await get(`${BASE}/products`)).results;
 const priceRows = (await get(`${BASE}/prices`)).results;
 

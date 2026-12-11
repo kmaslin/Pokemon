@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 const [date, pricesPath] = process.argv.slice(2);
 const GROUP = 24831;
-const products = (await (await fetch(`https://tcgcsv.com/tcgplayer/3/${GROUP}/products`)).json()).results;
+const products = (await (await fetch(`https://tcgcsv.com/tcgplayer/3/${GROUP}/products`, { headers: { "User-Agent": "MaslinDex/1.0" } })).json()).results;
 const numOf = {};
 for (const p of products) {
   const num = (p.extendedData || []).find(e => e.name === "Number");
