@@ -355,7 +355,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:05 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 12:30 AM</div>
     </div>
   </section>
 
@@ -557,6 +557,7 @@ function queue(op){
 }
 const dataSig = () => JSON.stringify([S.have, S.extra, S.want, S.traded||{}, S.bought||{}, S.packs, S.images||{}, S.log||null]);
 function applyRemote(d){
+  if (!S.everSynced) { S.everSynced = true; save(); }
   const before = dataSig();
   S.have = d.have||{}; S.extra = d.extra||{}; S.want = d.want||{}; S.packs = d.packs||0;
   if (d.traded) S.traded = d.traded; // older backends don't send these; keep what this device has
@@ -605,7 +606,9 @@ async function pull(first, quiet){
     syncing = false;
     const remoteEmpty = !Object.keys(d.have||{}).length && !d.packs;
     const localHas = Object.keys(S.have).length || S.packs;
-    if (first && remoteEmpty && localHas) { queue(replaceOp()); return; } // first connection: upload what's on this device
+    // First connection ever from this device: upload what's on it. A device that has synced before never does
+    // this, so it can't undo a Reset made on another device by re-sending its old copy.
+    if (first && remoteEmpty && localHas && !S.everSynced) { S.everSynced = true; save(); queue(replaceOp()); return; }
     if (pending.length) { flush(); return; } // you changed something while this was loading: save that first
     applyRemote(d);
     setSync("ok");
@@ -648,15 +651,20 @@ function packEstimate(){
   const e = slots.map(s=>s.got/s.per).sort((a,b)=>a-b);
   const packs = Math.round((e[1]+e[2])/2);
   slots.forEach(s=>{ s.exp = s.per*packs; s.diff = s.got - s.exp; });
-  const special = tally(it=>it.v==="sp");
-  const total = slots.reduce((t,s)=>t+s.got,0) + special;
+  const special = tally(it=>it.v==="sp"); // from other products, so not part of the pack totals
+  const total = slots.reduce((t,s)=>t+s.got,0);
   return {packs, slots, total, special};
 }
 function missingHint(est){
-  const short = est.slots.filter(s=>s.diff <= -2);   // a single card off is just normal pack variation
   if (!est.packs) return "";
-  if (!short.length) return "Everything you've entered fits that many packs. Nothing looks missing.";
-  return "Looks like you might be missing: " + short.map(s=>`about ${-s.diff} ${s.short}`).join(", ") + ". Cards may not be entered yet, or duplicates not added as extras.";
+  // Every pack has exactly 4 commons, 3 uncommons, 1 rare-slot card and 2 reverse-slot cards, so any gap means something.
+  const off = est.slots.filter(s=>s.diff);
+  if (!off.length) return "Everything you've entered fits that many packs. Nothing looks missing.";
+  const total = off.reduce((t,s)=>t+s.diff,0);
+  if (total===0) return "The total is right, but " + off.map(s=>`${s.short} ${s.diff>0?"+":""}${s.diff}`).join(", ") + ". A card was probably entered under the wrong card or version.";
+  const short = off.filter(s=>s.diff<0), long = off.filter(s=>s.diff>0);
+  return (short.length ? "Looks like you might be missing " + short.map(s=>`${-s.diff} ${s.short}`).join(", ") + ". Cards may not be entered yet, or duplicates not added as spares." : "")
+    + (long.length ? (short.length?" ":"") + "Extra " + long.map(s=>`${s.short} (+${s.diff})`).join(", ") + ": check for a duplicate entered twice, or a card that was bought." : "");
 }
 
 // ---------- Binder ----------
@@ -759,10 +767,11 @@ let openN = null, openFocus = null;
 function openCard(n, focusKey){
   openN = n; openFocus = focusKey || String(n);
   const c = CARDS[n-1], R = RAR[c.r];
-  const odds = R.one ? `1 in ${R.one.toLocaleString()}` : "Common pull";
-  const box = R.one ? pct(atLeastOne(R.one,36)) : "—";
   const vers = versionsOf(n);
   const cur = vers.find(it=>it.k===openFocus) || vers[0]; openFocus = cur.k;
+  const q = packQ(cur);
+  const odds = q ? `1 in ${(1/q).toFixed(1/q<20?1:0)}` : "Not in packs";
+  const box = q ? pct(1-Math.pow(1-q,36)) : "—";
   const others = vers.filter(it=>it!==cur);
   const rows = [cur].map(it=>{
     const has = !!S.have[it.k], sp = spotOf(it.k);
@@ -788,7 +797,7 @@ function openCard(n, focusKey){
       </div>
     </div>
     <div class="facts">
-      <div class="fact"><span>Odds per pack</span><b>${odds}</b></div>
+      <div class="fact"><span>Odds per pack${cur.v==="rev"?" (reverse holo)":""}</span><b>${odds}</b></div>
       <div class="fact"><span>Chance in a 36-pack box</span><b>${box}</b></div>
     </div>
     ${NOTES[n]?`<p class="sub" style="margin:-4px 0 14px">${NOTES[n]}</p>`:""}
@@ -808,7 +817,6 @@ $("sheet").addEventListener("click", e=>{
   if (a==="have") { toggleHave(k); }
   else if (a==="need" || a==="caught") {
     if ((a==="caught") === !!S.have[k]) return; // already in that state
-    if (a==="need" && S.extra[k] && !confirm(`Mark as Need? This also clears ${S.extra[k]} spare${S.extra[k]===1?"":"s"}.`)) return;
     toggleHave(k);
   }
   else {
@@ -843,9 +851,10 @@ $("zoom").onclick=()=>$("zoom").classList.remove("on");
 function closeSheet(){ $("scrim").classList.remove("on"); openN=null; }
 $("scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
 
-function toggleHave(k){
+function toggleHave(k, confirmed){
   if (VIEW) return;
   const it = BYKEY[k], c = CARDS[it.n-1];
+  if (S.have[k] && S.extra[k] && !confirmed && !confirm(`Mark #${pad(it.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"} as Need? This also clears ${S.extra[k]} spare${S.extra[k]===1?"":"s"}.`)) return;
   if (S.have[k]) { delete S.have[k]; delete S.extra[k];
     if (S.bought && S.bought[k] > ((S.traded||{})[k]||0)) { S.bought[k] = (S.traded||{})[k]||0; if (!S.bought[k]) delete S.bought[k]; } }
   else {
@@ -924,7 +933,7 @@ function packQ(it){
   const r = CARDS[it.n-1].r, cnt = CARDS.filter(c=>c.r===r).length;
   if (r==="C") return 4/cnt; if (r==="U") return 3/cnt;
   if (r==="R") return (1-1/RAR.DR.any-1/RAR.UR.any-1/RAR.MHR.any)/cnt;
-  return 1/(RAR[r].any*cnt);
+  return 1/RAR[r].one; // a specific hit, same figure as the Odds tab
 }
 const countSpares = () => ITEMS.reduce((t,it)=>t+(S.extra[it.k]||0)+((S.traded||{})[it.k]||0),0);
 function renderStats(){
@@ -1036,7 +1045,7 @@ function renderLuck(){
   const mark = d => d===0 ? '<span style="color:var(--accent)">✓</span>' : `<span class="sub">${d>0?"+":""}${d}</span>`;
   $("luckSlots").innerHTML = est.slots.map(s=>`<tr><td>${s.name}</td><td class="r">${s.exp}</td><td class="r"><b>${s.got}</b></td><td class="r">${mark(s.diff)}</td></tr>`).join("")
     + `<tr><td><b>All cards</b></td><td class="r"><b>${P*10}</b></td><td class="r"><b>${est.total}</b></td><td class="r">${mark(est.total-P*10)}</td></tr>`;
-  $("luckNote").textContent = missingHint(est) + (est.special ? ` (${est.special} special print${est.special===1?"":"s"} from other products included.)` : "");
+  $("luckNote").textContent = missingHint(est) + (est.special ? ` (${est.special} special print${est.special===1?"":"s"} left out, since they come from other products.)` : "");
 }
 
 // ---------- Nav ----------
