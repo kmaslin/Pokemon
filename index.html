@@ -90,7 +90,7 @@
   .slot.have .n,.slot.have .nm{color:#0b1220; position:relative}
   .slot.have .rb{background:rgba(11,18,32,.75); color:#fff; position:relative}
   .slot.have .vt{position:relative; outline:1px solid rgba(11,18,32,.6)}
-  .slot.have .chk{position:absolute; top:.5em; right:.5em; min-width:1.85em; height:1.85em; padding:0 .5em; border-radius:1em; background:#0b1220; color:var(--accent); display:grid; place-items:center; font-size:1em; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:.02em}
+  .slot.have .chk{position:absolute; top:calc(.6em - .2em); left:calc(.6em - .4em); padding:.2em .4em; line-height:1; border-radius:6px; background:#0b1220; color:var(--accent); font-size:1em; font-weight:700; font-variant-numeric:tabular-nums}
   .slot .art{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:7px; z-index:1; background:#0b1220}
   .slot.rev .sheen{position:absolute; inset:0; z-index:1; border-radius:7px; pointer-events:none; background:linear-gradient(125deg, rgba(240,171,252,0) 20%, rgba(240,171,252,.38) 38%, rgba(147,197,253,.38) 50%, rgba(134,239,172,.38) 62%, rgba(253,230,138,0) 80%); mix-blend-mode:screen}
   .slot.pic{padding:0; border:2px solid #0b1220}
@@ -100,7 +100,6 @@
   .slot.pic .chk,.slot.pic .ex,.slot.pic .star{z-index:2}
   .slot .ex{position:absolute; bottom:.6em; right:.6em; font-size:.92em; font-weight:800; background:#0b1220; color:var(--gold); border-radius:6px; padding:.05em .4em}
   .slot .star{position:absolute; top:.45em; right:.55em; color:var(--gold); font-size:1.25em}
-  .slot.have .star{right:2.1em}
   .slot.hit:not(.have):not(.rev){border-color:color-mix(in srgb, var(--rc) 55%, #34405e)}
   .slot.hit:not(.have) .rb{color:var(--rc)}
   .dots{display:flex; gap:6px; margin:0 0 8px; flex-wrap:nowrap; overflow-x:auto; padding:3px 2px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
@@ -370,7 +369,7 @@
         <div class="sub" id="logNote" style="margin-bottom:8px"></div>
         <div id="logList"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-10 11:10 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-10 11:15 PM</div>
     </div>
   </section>
 
