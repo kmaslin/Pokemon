@@ -15,7 +15,7 @@
   :root{
     --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#26324c;
     --text:#e8eefc; --muted:#8c9abb; --accent:#34d399; --accent2:#10b981; --gold:#fbbf24;
-    --C:#94a3b8; --U:#60a5fa; --R:#a78bfa; --DR:#22d3ee; --IR:#f472b6; --UR:#f59e0b; --SIR:#ef4444; --MHR:#fbbf24;
+    --C:#94a3b8; --U:#60a5fa; --R:#a78bfa; --DR:#22d3ee; --IR:#f472b6; --UR:#f59e0b; --SIR:#ef4444; --MHR:#fbbf24; --PR:#facc15; --CC:#2dd4bf; --FUR:#e879f9; --RGB:#f43f5e; --E:#64748b;
     --foil:linear-gradient(120deg,#f0abfc,#93c5fd,#86efac,#fde68a,#f9a8d4,#a5b4fc);
     --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   }
@@ -394,7 +394,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 5:10 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-11 6:00 PM</div>
     </div>
   </section>
 
@@ -426,7 +426,7 @@
           <thead><tr><th>Rarity</th><th class="r">Cards</th><th class="r">Any of them</th><th class="r">One specific</th></tr></thead>
           <tbody id="oddsTable"></tbody>
         </table>
-        <p class="note"><span id="ratesNote"></span> Pokémon doesn't publish official pull rates. Specific-card odds assume every card of a rarity is equally common. Every pack also has reverse holo slots, but no one has published reliable odds for a specific reverse holo.</p>
+        <p class="note"><span id="ratesNote"></span> Pokémon doesn't publish official pull rates. Specific-card odds assume every card of a rarity is equally common. <span id="revNote">Every pack also has reverse holo slots, but no one has published reliable odds for a specific reverse holo.</span></p>
       </div>
       <div class="card">
         <h2>Odds calculator</h2>
@@ -547,10 +547,61 @@ const SETS = {
       116:"#1 chase card in the set.", 119:"Chase Supporter Special Illustration Rare.",
       120:"Gold. The rarest card in the set."
     }
+
+  },
+  c30: {
+    name: "30th Celebration", series: "Mega Evolution", released: "2026-09-16", slug: "30th-celebration",
+    code: "30C", main: 128, store: "maslindex.30c", logo: "",
+    reverse: false,         // every card is foil and packs have no reverse holos
+    allHolo: true,
+    fullLabel: "128 + 33 secret rares + 30 Classic Collection + 8 Energy",
+    // Card pictures, one per card: t = TCGplayer product ID, p = Pokécottage file, s = Pokécottage image host.
+    // Each card uses whichever site had the sharper picture (checked Dec 11, 2026).
+    imgHosts: { t: "https://tcgplayer-cdn.tcgplayer.com/product/{}_in_1000x1000.jpg",
+                p: "https://pokecottagecdn.com/mastersets/images/card-library-display/en/30th-celebration/{}",
+                s: "https://images.squarespace-cdn.com/content/{}" },
+    imgFiles: ["p001-128-holo.webp.webp", "p002-128-holo.webp.webp", "p003-128-holo.webp.webp", "p004-128-holo.webp.webp", "p005-128-holo.webp.webp", "p006-128-holo.webp.webp", "p007-128-holo.webp.webp", "p008-128-holo.webp.webp", "p009-128-holo.webp.webp", "p010-128-holo.webp.webp", "p011-128-holo.webp.webp", "p012-128-holo.webp.webp", "p013-128-holo.jpg.webp", "p014-128-holo.webp.webp", "p015-128-holo.webp.webp", "p016-128-holo.webp.webp", "p017-128-holo.webp.webp", "p018-128-holo.webp.webp", "p019-128-holo.webp.webp", "p020-128-holo.webp.webp", "t696676", "p022-128-holo.webp.webp", "t712934", "p024-128-holo.webp.webp", "p025-128-holo.webp.webp", "p026-128-holo.webp.webp", "p027-128-holo.webp.webp", "p028-128-holo.webp.webp", "p029-128-holo.webp.webp", "p030-128-holo.webp.webp", "p031-128-holo.webp.webp", "p032-128-holo.webp.webp", "p033-128-holo.webp.webp", "p034-128-holo.webp.webp", "p035-128-holo.webp.webp", "t696680", "t696681", "p038-128-holo.webp.webp", "p039-128-holo.webp.webp", "p040-128-holo.webp.webp", "p041-128-holo.webp.webp", "p042-128-holo.webp.webp", "p043-128-holo.webp.webp", "p044-128-holo.webp.webp", "p045-128-holo.webp.webp", "p046-128-holo.webp.webp", "t696682", "p048-128-holo.webp.webp", "p049-128-holo.webp.webp", "p050-128-holo.webp.webp", "p051-128-holo.webp.webp", "p052-128-holo.webp.webp", "p053-128-holo.webp.webp", "p054-128-holo.webp.webp", "p055-128-holo.webp.webp", "p056-128-holo.webp.webp", "p057-128-holo.jpg.webp", "p058-128-holo.webp.webp", "p059-128-holo.webp.webp", "p060-128-holo.webp.webp", "p061-128-holo.webp.webp", "p062-128-holo.webp.webp", "p063-128-holo.webp.webp", "p064-128-holo.webp.webp", "p065-128-holo.webp.webp", "p066-128-holo.webp.webp", "p067-128-holo.webp.webp", "p068-128-holo.webp.webp", "t696678", "t696834", "t696677", "p072-128-holo.webp.webp", "p073-128-holo.webp.webp", "p074-128-holo.webp.webp", "p075-128-holo.webp.webp", "p076-128-holo.webp.webp", "p077-128-holo.webp.webp", "p078-128-holo.webp.webp", "p079-128-holo.webp.webp", "p080-128-holo.webp.webp", "p081-128-holo.webp.webp", "p082-128-holo.webp.webp", "p083-128-holo.webp.webp", "p084-128-holo.webp.webp", "p085-128-holo.webp.webp", "p086-128-holo.webp.webp", "p087-128-holo.webp.webp", "t716484", "t714359", "p090-128-holo.webp.webp", "t696679", "t696835", "p093-128-holo.webp.webp", "p094-128-holo.webp.webp", "p095-128-holo.webp.webp", "p096-128-holo.webp.webp", "p097-128-holo.webp.webp", "p098-128-holo.webp.webp", "p099-128-holo.webp.webp", "p100-128-holo.webp.webp", "p101-128-holo.webp.webp", "t716495", "p103-128-holo.webp.webp", "p104-128-holo.webp.webp", "p105-128-holo.webp.webp", "p106-128-holo.webp.webp", "p107-128-holo.webp.webp", "p108-128-holo.webp.webp", "p109-128-holo.webp.webp", "p110-128-holo.webp.webp", "p111-128-holo.webp.webp", "p112-128-holo.webp.webp", "p113-128-holo.webp.webp", "p114-128-holo.webp.webp", "p115-128-holo.webp.webp", "p116-128-holo.webp.webp", "p117-128-holo.jpg.webp", "p118-128-holo.jpg.webp", "p119-128-holo.webp.webp", "p120-128-holo.webp.webp", "p121-128-holo.webp.webp", "p122-128-holo.webp.webp", "p123-128-holo.webp.webp", "p124-128-holo.webp.webp", "p125-128-holo.webp.webp", "p126-128-holo.webp.webp", "p127-128-holo.webp.webp", "p128-128-holo.webp.webp", "p129-128-holo.webp.webp", "p130-128-holo.webp.webp", "t696683", "p132-128-holo.webp.webp", "p133-128-holo.webp.webp", "p134-128-holo.webp.webp", "p135-128-holo.webp.webp", "t696684", "p137-128-holo.webp.webp", "t696685", "t714360", "p140-128-holo.webp.webp", "p141-128-holo.webp.webp", "p142-128-holo.webp.webp", "p143-128-holo.webp.webp", "p144-128-holo.webp.webp", "t696686", "p146-128-holo.webp.webp", "p147-128-holo.webp.webp", "p148-128-holo.webp.webp", "p149-128-holo.webp.webp", "p150-128-holo.webp.webp", "p151-128-holo.webp.webp", "p152-128-holo.webp.webp", "p153-128-holo.webp.webp", "p154-128-holo.webp.webp", "p155-128-holo.webp.webp", "p156-128-holo.png.webp", "t696687", "t696688", "pr-rgb-holo.webp.webp", "pg-rgb-holo.webp.webp", "pb-rgb-holo.webp.webp", "pclassic-01-holo.webp.webp", "pclassic-02-holo.webp.webp", "pclassic-03-holo.webp.webp", "t716195", "pclassic-05-holo.webp.webp", "pclassic-06-holo.webp.webp", "pclassic-07-holo.webp.webp", "pclassic-08-holo.webp.webp", "pclassic-09-holo.webp.webp", "pclassic-10-holo.webp.webp", "pclassic-11-holo.webp.webp", "pclassic-12-holo.webp.webp", "pclassic-13-holo.webp.webp", "pclassic-14-holo.webp.webp", "pclassic-15-holo.webp.webp", "pclassic-16-holo.webp.webp", "pclassic-17-holo-cresselia-v2.webp.webp", "pclassic-18-holo.jpg.webp", "pclassic-19-holo.webp.webp", "pclassic-20-holo.webp.webp", "pclassic-21-holo.webp.webp", "pclassic-22-holo.webp.webp", "pclassic-23-holo.webp.webp", "pclassic-24-holo.webp.webp", "pclassic-25-holo.webp.webp", "pclassic-26-holo.webp.webp", "pclassic-27-holo.webp.webp", "pclassic-28-holo.webp.webp", "pclassic-29-holo.webp.webp", "pclassic-30-holo.webp.webp", "s682a3307f6bd950e4b98cbb9/fa7d420d-8558-496a-ab9e-a1d808973fe8/basic+grass+30+celebration.webp", "s682a3307f6bd950e4b98cbb9/7fdf551c-80bf-4aed-8bb0-9097b574b552/30th+celebration+fire.webp", "s682a3307f6bd950e4b98cbb9/e22378b6-1ec5-4d6c-8937-d3718a41ebae/water+30th+celebration.webp", "s682a3307f6bd950e4b98cbb9/632cd61c-3bf8-4fac-8802-8235fe6ab4c0/30th+electricty.webp", "s682a3307f6bd950e4b98cbb9/f95b4540-acce-436e-8fea-53faa731ae07/30th+psychic.webp", "s682a3307f6bd950e4b98cbb9/70ac9a79-6487-4466-914d-c4bf62de9a9f/30th+fighting.webp", "s682a3307f6bd950e4b98cbb9/63306109-6abd-43fe-8b3b-24445a8e324b/darkness+30th.webp", "s682a3307f6bd950e4b98cbb9/193aae09-4545-4671-86a4-9be37604e72c/30th+celebration.webp"],
+    // TCGplayer lists the 30 Classic Collection reprints as their own group, with their original card numbers.
+    tcg: { group: 24722, extra: [ { group: 24837 } ] },
+    files: { prices: "prices-30c.json", hist: "price-history-30c.json", snaps: "prices/30c" },
+    // A single booster pack at TCGplayer market price, $8.21 (Dec 2026).
+    packPrice: 8.21,
+    // TCGplayer's measured rates from 3,000+ packs (Sep 24, 2026): RR 21.0%, IR 19.7%, Classic 10.2%, SIR 4.9%, FUR 0.8%.
+    // No RGB Mew turned up in that count; collectors found one in about 4,000 packs, so that line is a rough guess.
+    rates: { DR:[4.76,57], IR:[5.07,91], CC:[9.85,296], SIR:[20.5,205], FUR:[120,240], RGB:[4063,12189] },
+    ratesNote: "TCGplayer's measured rates from more than 3,000 30th Celebration packs. RGB Mew was too rare for that count; its odds are a rough guess from one pull in about 4,000 packs that collectors counted.",
+    order: ["C","R","PR","DR","IR","CC","SIR","FUR","RGB","E"],
+    hits: ["DR","IR","CC","SIR","FUR","RGB"],
+    // Each pack: 3 main-set cards (an Illustration Rare or Classic card can take the third spot), 1 rare slot,
+    // 1 of the 30 Pikachu, and 1 Basic Energy.
+    pack: {
+      slots: [
+        { name: "Main-set slots (incl. IR, Classic)", short: "commons, IRs or Classic cards", per: 3, rar: ["C","IR","CC"] },
+        { name: "Rare slot (Rare, RR, SIR, FUR, RGB)", short: "rares or ex cards", per: 1, rar: ["R","DR","SIR","FUR","RGB"] },
+        { name: "Pikachu slot", short: "Pikachu cards", per: 1, rar: ["PR"] },
+        { name: "Basic Energy", short: "Basic Energy cards", per: 1, rar: ["E"] }
+      ],
+      fill: { C: { per: 3, minus: ["IR","CC"] }, R: { per: 1, minus: ["DR","SIR","FUR","RGB"] }, PR: { per: 1 }, E: { per: 1 } }
+    },
+    labels: { 159:"R/RGB",160:"G/RGB",161:"B/RGB",162:"CC01",163:"CC02",164:"CC03",165:"CC04",166:"CC05",167:"CC06",168:"CC07",169:"CC08",170:"CC09",171:"CC10",172:"CC11",173:"CC12",174:"CC13",175:"CC14",176:"CC15",177:"CC16",178:"CC17",179:"CC18",180:"CC19",181:"CC20",182:"CC21",183:"CC22",184:"CC23",185:"CC24",186:"CC25",187:"CC26",188:"CC27",189:"CC28",190:"CC29",191:"CC30",192:"E1",193:"E2",194:"E3",195:"E4",196:"E5",197:"E6",198:"E7",199:"E8" },   // short labels on the binder pockets
+    nums: { 159:"R/RGB",160:"G/RGB",161:"B/RGB",162:"58/102",163:"4/102",164:"18/132",165:"69/132",166:"25/111",167:"106/105",168:"149/147",169:"5/109",170:"19/109",171:"108/115",172:"11/113",173:"106/106",174:"43/146",175:"47/127",176:"94/102",177:"99/102",178:"100/102",179:"101/101",180:"85/124",181:"11/101",182:"106/160",183:"41/122",184:"89/149",185:"57/111",186:"33/181",187:"138/202",188:"050/185",189:"114/264",190:"123/172",191:"203/193",192:"Basic Energy",193:"Basic Energy",194:"Basic Energy",195:"Basic Energy",196:"Basic Energy",197:"Basic Energy",198:"Basic Energy",199:"Basic Energy" },       // the number printed on the card (and used in TCGplayer Mass Entry)
+    chase: 158,
+    cover: [152, 158, 150],
+    raw: `Exeggcute|C;Alolan Exeggutor|C;Volbeat|C;Illumise|C;Tropius|C;Cherubi|C;Cherrim|C;Vivillon|C;Vulpix|C;Ninetales|C;Moltres|C;Ho-Oh|R;Victini|C;Reshiram|R;Fuecoco ex|DR;Slowpoke|C;Lapras|C;Articuno|C;Kyogre|R;Palkia|R;Greninja ex|DR;Wishiwashi|C;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu|PR;Pikachu ex|DR;Pikachu ex|DR;Zapdos|C;Zekrom|R;Zeraora|C;Toxel|C;Toxtricity|C;Toxtricity|C;Morpeko|C;Miraidon|R;Mewtwo|R;Mewtwo ex|DR;Mew|R;Mew ex|DR;Marill|C;Azumarill|C;Espeon|C;Espeon ex|DR;Sylveon ex|DR;Unown|C;Drifloon|C;Cresselia|C;Chandelure|C;Xerneas|R;Comfey|C;Cosmog|C;Cosmoem|C;Lunala|R;Gimmighoul|C;Groudon|R;Lucario|C;Seismitoad|C;Lycanroc|C;Koraidon|R;Nidoran F|C;Nidorina|C;Alolan Meowth|C;Gengar ex|DR;Umbreon|C;Umbreon ex|DR;Murkrow|C;Scraggy|C;Zorua|C;Zoroark|C;Deino|C;Zweilous|C;Hydreigon|C;Yveltal|R;Galarian Meowth|C;Jirachi ex|DR;Dialga|R;Ferrothorn|C;Solgaleo|R;Zacian|R;Zamazenta|R;Gholdengo|C;Salamence ex|DR;Jangmo-o|C;Hakamo-o|C;Kommo-o|C;Meowth|C;Kangaskhan|C;Ditto|C;Eevee|C;Eevee|C;Eevee|C;Snorlax|C;Igglybuff|C;Lugia|R;Hisuian Zorua|C;Hisuian Zoroark|C;Minior|C;Maushold|C;Poké Pad|C;Switch|C;Ultra Ball|C;Alolan Exeggutor|IR;Moltres|IR;Lapras|IR;Articuno|IR;Zapdos|IR;Toxtricity|IR;Morpeko|IR;Drifloon|IR;Chandelure|IR;Lycanroc|IR;Alolan Meowth|IR;Scraggy|IR;Galarian Meowth|IR;Gholdengo|IR;Kommo-o|IR;Meowth|IR;Hisuian Zorua|IR;Maushold|IR;Fuecoco ex|SIR;Greninja ex|SIR;Pikachu ex|SIR;Pikachu ex|SIR;Mewtwo ex|SIR;Mew ex|SIR;Sylveon ex|SIR;Gengar ex|SIR;Jirachi ex|SIR;Salamence ex|SIR;Mewtwo ex|FUR;Mew ex|FUR;Mew (Red)|RGB;Mew (Green)|RGB;Mew (Blue)|RGB;Pikachu|CC;Charizard|CC;Misty|CC;Erika's Jigglypuff|CC;Sneasel|CC;Shining Celebi|CC;Lugia|CC;Delcatty|CC;Dark Tyranitar|CC;Scizor ex|CC;Metagross δ|CC;Palkia LV.X|CC;Uxie|CC;Crobat G|CC;Gengar|CC;Darkrai & Cresselia LEGEND (Top)|CC;Darkrai & Cresselia LEGEND (Bottom)|CC;N|CC;Rayquaza EX|CC;Genesect EX|CC;M Gardevoir EX|CC;Greninja BREAK|CC;Solgaleo GX|CC;Buzzwole GX|CC;Pikachu & Zekrom GX|CC;Zacian V|CC;Raikou|CC;Mew VMAX|CC;Arceus VSTAR|CC;Magikarp|CC;Basic Grass Energy|E;Basic Fire Energy|E;Basic Water Energy|E;Basic Lightning Energy|E;Basic Psychic Energy|E;Basic Fighting Energy|E;Basic Darkness Energy|E;Basic Metal Energy|E`,
+    noRev: [],
+    special: {
+      63:{label:"Stamped holo", src:"“What's Your Favorite?” stamp promo"}
+    },
+    notes: {
+      23:"Pikachu Rare. One of these 30 Pikachu comes in every pack.",
+      152:"Chase Special Illustration Rare.", 158:"Futuristic Rare, a brand-new rarity.",
+      159:"RGB Mew. Three colours exist; far rarer than any other card in the set.", 160:"RGB Mew. Three colours exist; far rarer than any other card in the set.", 161:"RGB Mew. Three colours exist; far rarer than any other card in the set.",
+      178:"Darkrai & Cresselia LEGEND is two cards that make one picture. Pairs with CC16.", 177:"Darkrai & Cresselia LEGEND is two cards that make one picture. Pairs with CC17."
+    }
   }
 };
 // SETS-END
-const SET_ORDER = ["dr", "pb"]; // newest first in the picker
+const SET_ORDER = ["dr", "c30", "pb"]; // newest first in the picker
 const SET_KEY = "maslindex.set";
 const SET_ID = (() => {
   const q = new URLSearchParams(location.search).get("set");
@@ -569,10 +620,16 @@ const RAR = {
   IR: {name:"Illustration Rare", short:"IR"},
   UR: {name:"Ultra Rare", short:"UR"},
   SIR:{name:"Special Illustration Rare", short:"SIR"},
-  MHR:{name:"Mega Hyper Rare (gold)", short:"MHR"}
+  MHR:{name:"Mega Hyper Rare (gold)", short:"MHR"},
+  PR: {name:"Pikachu Rare", short:"PR"},
+  CC: {name:"Classic Collection", short:"CC"},
+  FUR:{name:"Futuristic Rare", short:"FUR"},
+  RGB:{name:"RGB Rare", short:"RGB"},
+  E:  {name:"Basic Energy", short:"E"}
 };
 Object.entries(SET.rates).forEach(([r,[any,one]]) => Object.assign(RAR[r], {any, one}));
-const RORDER = ["C","U","R","DR","IR","UR","SIR","MHR"];
+const RORDER = SET.order || ["C","U","R","DR","IR","UR","SIR","MHR"];
+const HITS = SET.hits || ["DR","IR","UR","SIR","MHR"]; // rarities counted as "hits" on the Odds tab
 const PACK_PRICE = SET.packPrice;
 const RAW = SET.raw;
 const NO_REV = new Set(SET.noRev);
@@ -582,13 +639,15 @@ const CARDS = RAW.split(";").map((s,i)=>{ const [name,r]=s.split("|"); return {n
 const TOTAL = CARDS.length; // 141 for Delta Reign
 const PER_PAGE = 12, COLS = 4;
 const pad = n => String(n).padStart(3,"0");
-const NUM = n => `${pad(n)}/${pad(MAIN)}`; // how the card prints its number, e.g. 072/103
+const NUM = n => (SET.nums||{})[n] || `${pad(n)}/${pad(MAIN)}`; // how the card prints its number, e.g. 072/103
+const LBL = n => (SET.labels||{})[n] || pad(n);                    // short label on pockets and lists, e.g. 072
 // Card art. First choice: your copy in Google Drive (file IDs come from the backend's Images tab).
 // Then Drive's thumbnail link, then the set's image server, then TCGplayer's picture.
 // If none load, the colored card shows instead.
 let PIDS = {}; // card number -> TCGplayer product ID (from the price file)
 // The set's own picture link for a card. {n} = 012, {num} = 12, {name} = Card_Name, {v} = Standard or Holo.
 function imgUrl(n){
+  if (SET.imgFiles) { const f = SET.imgFiles[n-1]; return f ? SET.imgHosts[f[0]].replace("{}", f.slice(1)) : ""; }
   const c = CARDS[n-1];
   return SET.img.replace("{n}", pad(n)).replace("{num}", n)
     .replace("{name}", (SET.imgNames||{})[n] || c.name.replace(/[^A-Za-z0-9-]+/g, "_"))
@@ -597,7 +656,7 @@ function imgUrl(n){
 function imgSources(n){
   const id = (S.images||{})[String(n)], out = [];
   if (id) out.push(`https://lh3.googleusercontent.com/d/${id}=w800`, `https://drive.google.com/thumbnail?id=${id}&sz=w800`);
-  if (SET.img) out.push(imgUrl(n));
+  if (SET.img || SET.imgFiles) { const u = imgUrl(n); if (u) out.push(u); }
   if (PIDS[n]) out.push(`https://tcgplayer-cdn.tcgplayer.com/product/${PIDS[n]}_in_1000x1000.jpg`);
   return out;
 }
@@ -611,13 +670,13 @@ function wireImg(im, n, onGiveUp){
     else { BROKEN.add(n); onGiveUp && onGiveUp(); }
   };
 }
-const isHit = r => ["DR","IR","UR","SIR","MHR"].includes(r);
+const isHit = r => HITS.includes(r) || r==="MHR";
 
 // Every collectible version. Keys: "12" = regular, "12r" = reverse holo, "21s" = special print.
 const ITEMS = [];
 CARDS.forEach(c=>{
   ITEMS.push({k:String(c.n), n:c.n, v:"std"});
-  if (c.n<=MAIN && !NO_REV.has(c.n)) ITEMS.push({k:c.n+"r", n:c.n, v:"rev"});
+  if (SET.reverse !== false && c.n<=MAIN && !NO_REV.has(c.n)) ITEMS.push({k:c.n+"r", n:c.n, v:"rev"});
 });
 Object.keys(SPECIAL).forEach(n=>ITEMS.push({k:n+"s", n:+n, v:"sp"}));
 const VORD = {std:0, rev:1, sp:2};
@@ -628,7 +687,7 @@ function verLabel(it){
   const c = CARDS[it.n-1];
   if (it.v==="rev") return "Reverse holo";
   if (it.v==="sp") return SPECIAL[it.n].label;
-  return ["C","U"].includes(c.r) ? "Regular" : "Holo";
+  return SET.allHolo || !["C","U"].includes(c.r) ? "Holo" : "Regular";
 }
 const verShort = it => it.v==="rev" ? "REV" : it.v==="sp" ? (SPECIAL[it.n].label==="Non-holo"?"NON-HOLO":"STAMP") : "";
 
@@ -764,6 +823,7 @@ const tally = pred => ITEMS.filter(pred).reduce((s,it)=>s+copies(it), 0);
 const ofRarity = r => it => it.v==="std" && CARDS[it.n-1].r===r;
 // A pack is 10 cards: 4 commons, 3 uncommons, 1 rare slot, 2 reverse-holo slots (the 2nd can be an IR or better).
 function packSlots(){
+  if (SET.pack) return SET.pack.slots.map(s => ({name:s.name, short:s.short, per:s.per, got: s.rar.reduce((t,r)=>t+tally(ofRarity(r)),0)}));
   return [
     {name:"Commons", short:"commons", per:4, got:tally(ofRarity("C"))},
     {name:"Uncommons", short:"uncommons", per:3, got:tally(ofRarity("U"))},
@@ -775,8 +835,8 @@ function packSlots(){
 // short (cards not entered yet) or long (a miscount) doesn't throw it off.
 function packEstimate(){
   const slots = packSlots();
-  const e = slots.map(s=>s.got/s.per).sort((a,b)=>a-b);
-  const packs = Math.round((e[1]+e[2])/2);
+  const e = slots.map(s=>s.got/s.per).sort((a,b)=>a-b), mid = e.length/2;
+  const packs = Math.round(e.length % 2 ? e[Math.floor(mid)] : (e[mid-1]+e[mid])/2); // the middle estimate
   slots.forEach(s=>{ s.exp = s.per*packs; s.diff = s.got - s.exp; });
   const special = tally(it=>it.v==="sp"); // from other products, so not part of the pack totals
   const total = slots.reduce((t,s)=>t+s.got,0);
@@ -850,7 +910,7 @@ function renderBinder(){
       b.style.setProperty("--rc", rc(c.r));
       const vt = verShort(it);
       const art = has && !BROKEN.has(it.n) && IMG(it.n) ? `<img class="art" src="${IMG(it.n)}" alt="${c.name}" loading="lazy" referrerpolicy="no-referrer" data-n="${it.n}">${it.v==="rev"?'<span class="sheen"></span>':''}` : "";
-      b.innerHTML = `${art}<span class="n">${pad(it.n)}</span>${has?`<span class="chk">${pad(it.n)}</span>`:''}${S.want[it.k]?'<span class="star">★</span>':''}<span class="nm">${c.name}</span><span class="tags"><span class="rb">${RAR[c.r].short}</span>${vt?`<span class="vt ${it.v==="sp"?"sp":""}">${vt}</span>`:""}</span>${S.extra[it.k]?`<span class="ex">+${S.extra[it.k]}</span>`:''}`;
+      b.innerHTML = `${art}<span class="n">${LBL(it.n)}</span>${has?`<span class="chk">${LBL(it.n)}</span>`:''}${S.want[it.k]?'<span class="star">★</span>':''}<span class="nm">${c.name}</span><span class="tags"><span class="rb">${RAR[c.r].short}</span>${vt?`<span class="vt ${it.v==="sp"?"sp":""}">${vt}</span>`:""}</span>${S.extra[it.k]?`<span class="ex">+${S.extra[it.k]}</span>`:''}`;
       const im = b.querySelector("img.art");
       if (im) wireImg(im, it.n, () => { b.classList.remove("pic"); im.remove(); const sh=b.querySelector(".sheen"); if (sh) sh.remove(); });
       b.onclick = () => openCard(it.n, it.k);
@@ -923,7 +983,7 @@ function openCard(n, focusKey){
       <div>
         <div class="sub">${NUM(n)} · ${R.name}</div>
         <h3>${c.name}</h3>
-        <div class="sub">${verLabel(cur)}${vers.length===1?" · the only version"+(NO_REV.has(n)?" (no reverse holo)":""):""}</div>
+        <div class="sub">${verLabel(cur)}${vers.length===1?" · the only version"+(SET.reverse!==false && NO_REV.has(n)?" (no reverse holo)":""):""}</div>
       </div>
     </div>
     <div class="facts">
@@ -986,13 +1046,13 @@ $("scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet()
 function toggleHave(k, confirmed){
   if (VIEW) return;
   const it = BYKEY[k], c = CARDS[it.n-1];
-  if (S.have[k] && S.extra[k] && !confirmed && !confirm(`Mark #${pad(it.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"} as Need? This also clears ${S.extra[k]} spare${S.extra[k]===1?"":"s"}.`)) return;
+  if (S.have[k] && S.extra[k] && !confirmed && !confirm(`Mark #${LBL(it.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"} as Need? This also clears ${S.extra[k]} spare${S.extra[k]===1?"":"s"}.`)) return;
   if (S.have[k]) { delete S.have[k]; delete S.extra[k];
     if (S.bought && S.bought[k] > ((S.traded||{})[k]||0)) { S.bought[k] = (S.traded||{})[k]||0; if (!S.bought[k]) delete S.bought[k]; } }
   else {
     S.have[k]=true; delete S.want[k];
     const v = it.v==="std" ? "" : ` · ${verLabel(it)}`;
-    toast(isHit(c.r) ? `★ ${c.name} (${RAR[c.r].short})!` : `Added #${pad(it.n)} ${c.name}${v}`);
+    toast(isHit(c.r) ? `★ ${c.name} (${RAR[c.r].short})!` : `Added #${LBL(it.n)} ${c.name}${v}`);
   }
   save(); queue(cardOp(k)); refresh();
 }
@@ -1008,7 +1068,7 @@ function renderList(){
   const rows = ITEMS.slice().sort((a,b)=>a.n-b.n || VORD[a.v] - VORD[b.v]).filter(it=>{
     const c = CARDS[it.n-1];
     if (fv!=="all" && it.v!==fv) return false;
-    if (q && !(c.name.toLowerCase().includes(q) || pad(c.n).includes(q) || String(c.n)===q || (q.startsWith("rev") && it.v==="rev"))) return false;
+    if (q && !(c.name.toLowerCase().includes(q) || LBL(c.n).toLowerCase().includes(q) || NUM(c.n).toLowerCase().includes(q) || String(c.n)===q || (q.startsWith("rev") && it.v==="rev"))) return false;
     if (fr==="hits" && !isHit(c.r)) return false;
     if (fr!=="all" && fr!=="hits" && c.r!==fr) return false;
     if (fo==="need" && S.have[it.k]) return false;
@@ -1025,7 +1085,7 @@ function renderList(){
     const vt = it.v==="std" ? "" : `<span class="badge ${it.v==='rev'?'foil':'sp'}">${verShort(it)}</span>`;
     return `<div class="row">
       <button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button>
-      <span class="num">${pad(c.n)}</span>
+      <span class="num">${LBL(c.n)}</span>
       <span class="name">${S.want[it.k]?'<span style="color:var(--gold)">★</span> ':''}${c.name}<small>${verLabel(it)}${sp?` · page ${sp.page}, slot ${sp.slot}`:""}${S.extra[it.k]?` · <span style="color:var(--gold)">+${S.extra[it.k]} extra</span>`:''}</small></span>
       <span class="badges">${vt}<span class="badge" style="--rc:${rc(c.r)}">${RAR[c.r].short}</span></span>
       <button class="more" data-o="${it.n}" data-k="${it.k}" aria-label="Details">›</button>
@@ -1052,7 +1112,7 @@ function renderLog(){
   $("logNote").textContent = S.log.length ? "The last 30 changes saved to the family sheet, newest first. Tap one to open that card. The full history is on the sheet's Log tab." : "Nothing logged yet. Changes show up here once they're saved to the family sheet.";
   $("logList").innerHTML = S.log.map(e=>{
     const it = BYKEY[e.k], c = it && CARDS[it.n-1];
-    const what = c ? `<b>${pad(it.n)} ${c.name}</b>${it.v==="std"?"":` <small>${verLabel(it)}</small>`}` : `<b>Collection</b>`;
+    const what = c ? `<b>${LBL(it.n)} ${c.name}</b>${it.v==="std"?"":` <small>${verLabel(it)}</small>`}` : `<b>Collection</b>`;
     const tag = /Caught/.test(e.change) ? "good" : /Need/.test(e.change) ? "bad" : "";
     return `<button class="logrow" ${c?`data-o="${it.n}" data-k="${it.k}"`:"disabled"}><span class="lt">${logWhen(e.t)}</span><span class="lw">${what}</span><span class="lc ${tag}">${e.change.replace(/</g,"&lt;")}</span></button>`;
   }).join("");
@@ -1117,7 +1177,7 @@ function renderPrices(){
   const box = (label, v, sub) => `<div class="pbox"><span>${label}</span><b>${money(v)}</b>${sub?`<small>${sub}</small>`:""}</div>`;
   $("priceNums").innerHTML = box("Your binder is worth", c.owned, c.spares ? `plus ${money(c.spares)} in spares` : "")
     + box("To finish the base set", c.base, `001–${pad(MAIN)}, cheapest version`)
-    + box("To finish the full set", c.full, `001–${pad(TOTAL)}, cheapest version`)
+    + box("To finish the full set", c.full, SET.fullLabel ? "every card, cheapest version" : `001–${pad(TOTAL)}, cheapest version`)
     + box("To finish the master set", c.master, "every version in packs");
   // Cost-to-finish over time: one point per weekly update, plus today from the cards you have right now.
   const pts = PRICE_HIST.filter(h => h.master != null).map(h => ({date:h.date, base:h.base, full:h.full, master:h.master}));
@@ -1130,7 +1190,7 @@ function renderPrices(){
   // Big-ticket cards: every version worth more than $2, priciest first.
   const big = ITEMS.filter(it => it.v!=="sp" && (priceOf(it.k)||0) > 2).sort((a,b)=>priceOf(b.k)-priceOf(a.k));
   $("chaseList").innerHTML = big.map(it => { const cd = CARDS[it.n-1], got = !!S.have[it.k];
-    return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(cd.r)}">${RAR[cd.r].short}</span><span class="bn">${pad(it.n)} ${cd.name}${it.v==="rev"?" <small>reverse holo</small>":""}</span><span class="bs ${got?"got":""}">${got?"✓ Caught":"Need"}</span><b>${cents(priceOf(it.k))}</b></button>`; }).join("")
+    return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(cd.r)}">${RAR[cd.r].short}</span><span class="bn">${LBL(it.n)} ${cd.name}${it.v==="rev"?" <small>reverse holo</small>":""}</span><span class="bs ${got?"got":""}">${got?"✓ Caught":"Need"}</span><b>${cents(priceOf(it.k))}</b></button>`; }).join("")
     || `<span class="sub">No cards over $2 right now.</span>`;
 }
 function priceSvg(pts){
@@ -1153,6 +1213,9 @@ function packQ(it){
   if (it.v==="sp") return 0;
   if (it.v==="rev") { const R = ITEMS.filter(x=>x.v==="rev").length; return 1-(1-1/R)*(1-(1-1/RAR.IR.any-1/RAR.SIR.any)/R); }
   const r = CARDS[it.n-1].r, cnt = CARDS.filter(c=>c.r===r).length;
+  const fill = SET.pack && SET.pack.fill[r];
+  if (fill) return (fill.per - (fill.minus||[]).reduce((t,m)=>t+1/RAR[m].any,0)) / cnt; // e.g. commons, minus the IRs that take their spot
+  if (SET.pack) return RAR[r] && RAR[r].one ? 1/RAR[r].one : 0;
   if (r==="C") return 4/cnt; if (r==="U") return 3/cnt;
   if (r==="R") return (1-1/RAR.DR.any-1/RAR.UR.any-1/RAR.MHR.any)/cnt;
   return 1/RAR[r].one; // a specific hit, same figure as the Odds tab
@@ -1177,7 +1240,7 @@ function renderStats(){
   let base=0, full=0; for (let n=1; n<=TOTAL; n++) if (anyVer(n)) { full++; if (n<=MAIN) base++; }
   const lvl = (name, sub, got, of, fill) => `<div class="sd"><div class="sdh"><b>${name}</b> <span class="sub">${sub}</span><span class="sdp">${Math.floor(got/of*100)}%</span></div><div class="bar"><i style="width:${got/of*100}%; ${fill}"></i></div><div class="sub sdc">${got} / ${of}</div></div>`;
   $("setDone").innerHTML = lvl("Base set",`001–${pad(MAIN)}, any version`,base,MAIN,"background:var(--accent)")
-    + lvl("Full set",`001–${pad(TOTAL)}, any version`,full,TOTAL,"background:var(--gold)")
+    + lvl("Full set", SET.fullLabel || `001–${pad(TOTAL)}, any version`,full,TOTAL,"background:var(--gold)")
     + lvl("Master set","every version",all,ITEMS.length,"background:var(--foil)");
   // What the next pack is likely to add, and how far the base set is from done.
   const missBase = []; for (let n=1; n<=MAIN; n++) if (!anyVer(n)) missBase.push(n);
@@ -1192,13 +1255,14 @@ function renderStats(){
   $("byRarity").innerHTML = RORDER.map(r=>{
     const list = std.filter(it=>CARDS[it.n-1].r===r), got = countHave(list);
     return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
-  }).join("") + `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`;
+  }).join("") + (!rev.length ? "" : `<div class="rr" style="--rc:#c4b5fd"><span>Reverse holos</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`);
   const sumP = list => list.reduce((t,it)=>t+(priceOf(it.k)||0),0);
   // One list per TCGplayer printing, so each Mass Entry pass needs exactly one box ticked.
   // Uses TCGplayer's own printing names from the weekly price file; falls back to the usual pattern
   // (commons/uncommons Normal, rares and up Holofoil) for anything it doesn't list.
   const printOf = it => it.v==="rev" ? "Reverse Holofoil" : (PRINTS[it.k] || (["C","U"].includes(CARDS[it.n-1].r) ? "Normal" : "Holofoil"));
-  const missing = ITEMS.filter(it=>it.v!=="sp" && !S.have[it.k]);
+  const sold = it => !Object.keys(TCGNAMES).length || TCGNAMES[it.n]; // Mass Entry fails if any line isn't a TCGplayer product
+  const missing = ITEMS.filter(it=>it.v!=="sp" && !S.have[it.k] && sold(it));
   const BIG = 20; // chase cards at or over this price get their own list
   const isBig = it => (priceOf(it.k)||0) >= BIG;
   const shopLists = [
@@ -1211,7 +1275,7 @@ function renderStats(){
   $("shopBox").style.display = VIEW ? "none" : "";
   $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b><span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick only: ${l.print}</small>${(t => t ? `<em class="trend ${t.dir}">${Math.abs(t.d) < 0.005 ? `▶ No change since ${shortDate(PREV_DATE)}` : `${t.dir==="up"?"▲":t.dir==="down"?"▼":"▶"} ${t.d>=0?"+":"−"}${money(Math.abs(t.d))} (${t.pct>=0?"+":"−"}${Math.abs(t.pct).toFixed(1)}%) since ${shortDate(PREV_DATE)}`}</em>` : "")(trendOf(l.items))}</button>`).join("")
     + (PRICES && !PREV ? `<div class="sub" style="grid-column:1/-1">Price arrows appear after the next price update (Mondays and Thursdays).</div>` : "");
-  $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${pad(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
+  $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${LBL(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   // Trade pile: the 10 most valuable spares, then a count of the rest.
   const ex = ITEMS.filter(it=>S.extra[it.k]);
   const spareP = it => priceOf(it.v==="sp" ? String(it.n) : it.k) || 0;
@@ -1220,7 +1284,7 @@ function renderStats(){
   const topN = TRADE_ALL ? ex : ex.slice(0,10), rest = ex.slice(topN.length);
   $("extrasTotal").textContent = spares ? `${spares} spare${spares===1?"":"s"} of ${ex.length} different card${ex.length===1?"":"s"}` + (PRICES ? `, worth about ${money(ex.reduce((t,it)=>t+spareP(it)*S.extra[it.k],0))}.` : ".") + (PRICES ? " Most valuable first." : "") : "";
   $("extras").innerHTML = ex.length ? topN.map(it=>{ const c=CARDS[it.n-1];
-    return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(c.r)}">${RAR[c.r].short}</span><span class="bn">${pad(c.n)} ${c.name}${it.v==="std"?"":` <small>${verLabel(it).toLowerCase()}</small>`}</span><span class="bs">×${S.extra[it.k]}</span><b>${PRICES && spareP(it) ? cents(spareP(it)) : ""}</b></button>`; }).join("")
+    return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(c.r)}">${RAR[c.r].short}</span><span class="bn">${LBL(c.n)} ${c.name}${it.v==="std"?"":` <small>${verLabel(it).toLowerCase()}</small>`}</span><span class="bs">×${S.extra[it.k]}</span><b>${PRICES && spareP(it) ? cents(spareP(it)) : ""}</b></button>`; }).join("")
     : `<span class="sub">No spares yet. Add them from a card's details.</span>`;
   const restN = rest.reduce((t,it)=>t+S.extra[it.k],0);
   $("extrasMore").innerHTML = rest.length ? `+ ${restN} more spare${restN===1?"":"s"} of ${rest.length} other card${rest.length===1?"":"s"}${PRICES ? `, about ${money(rest.reduce((t,it)=>t+spareP(it)*S.extra[it.k],0))}` : ""}. <button class="linkbtn" id="tradeAll">Show all</button>`
@@ -1231,10 +1295,10 @@ function renderStats(){
   $("packHealth").textContent = missingHint(est);
   $("packSpend").innerHTML = est.packs ? `About <b>$${(est.packs*PACK_PRICE).toFixed(0)}</b> at $${PACK_PRICE.toFixed(2)} a pack, or $${(est.packs*PACK_PRICE/Math.max(1,ITEMS.filter(it=>S.have[it.k] && it.v!=="sp" && copies(it)>0).length)).toFixed(2)} per card in the binder.` : "";
   const bo = ITEMS.filter(it=>(S.bought||{})[it.k]);
-  $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
+  $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${LBL(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
   const tr = ITEMS.filter(it=>(S.traded||{})[it.k]);
   const trTotal = tr.reduce((s,it)=>s+S.traded[it.k],0);
-  $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${pad(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
+  $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${LBL(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
   $("tradedBox").style.display = tr.length ? "" : "none";
   $("boughtBox").style.display = bo.length ? "" : "none";
 }
@@ -1260,11 +1324,11 @@ $("resetBtn").onclick=()=>{ if(confirm(API_URL ? "Clear the whole checklist ever
 
 // ---------- Odds ----------
 (function initOdds(){
-  $("oddsTable").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
+  $("oddsTable").innerHTML = HITS.map(r=>{
     const R=RAR[r], cnt=CARDS.filter(c=>c.r===r).length;
     return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span> ${R.name}</td><td class="r">${cnt}</td><td class="r">1 in ${R.any.toLocaleString()}</td><td class="r">1 in ${R.one.toLocaleString()}</td></tr>`;
   }).join("");
-  $("calcCard").innerHTML = CARDS.filter(c=>isHit(c.r)).map(c=>`<option value="${c.n}">#${pad(c.n)} ${c.name} (${RAR[c.r].short})</option>`).join("");
+  $("calcCard").innerHTML = CARDS.filter(c=>isHit(c.r)).map(c=>`<option value="${c.n}">#${LBL(c.n)} ${c.name} (${RAR[c.r].short})</option>`).join("");
   $("calcCard").value = String(SET.chase);
   $("calcPacks").addEventListener("input", renderOdds);
   $("calcCard").addEventListener("input", renderOdds);
@@ -1280,7 +1344,7 @@ function renderOdds(){
   const opened = packEstimate().packs, ob = document.querySelector('.presets [data-p="opened"]');
   if (ob) ob.textContent = opened ? `Packs we've opened (≈ ${opened})` : "Packs we've opened (none yet)";
   document.querySelectorAll(".presets [data-p]").forEach(b=>b.classList.toggle("on", (b.dataset.p==="opened" ? opened : +b.dataset.p) === p && (b.dataset.p==="opened" || +b.dataset.p !== opened)));
-  $("calcTable").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
+  $("calcTable").innerHTML = HITS.map(r=>{
     const R=RAR[r];
     return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span></td><td class="r">${pct(atLeastOne(R.any,p))}</td><td class="r">${pct(atLeastOne(R.one,p))}</td><td class="r">${(p/R.any).toFixed(p/R.any<1?2:1)}</td></tr>`;
   }).join("");
@@ -1304,13 +1368,13 @@ function renderLuck(){
     const r = got/exp;
     return r>=1.25 ? '<span style="color:var(--gold)">lucky</span>' : r<=0.75 ? '<span style="color:#fca5a5">unlucky</span>' : '<span style="color:var(--accent)">on track</span>';
   };
-  $("luckHits").innerHTML = ["DR","IR","UR","SIR","MHR"].map(r=>{
+  $("luckHits").innerHTML = HITS.map(r=>{
     const R=RAR[r], got=tally(ofRarity(r)), exp=P/R.any;
     return `<tr><td><span class="badge" style="--rc:${rc(r)}">${R.short}</span> ${verdict(got,exp)}</td><td class="r">${exp.toFixed(exp<1?2:1)}</td><td class="r"><b>${got}</b></td><td class="r">1 in ${R.any.toLocaleString()}</td><td class="r">${fmtRate(got)}</td></tr>`;
   }).join("");
   const mark = d => d===0 ? '<span style="color:var(--accent)">✓</span>' : `<span class="sub">${d>0?"+":""}${d}</span>`;
   $("luckSlots").innerHTML = est.slots.map(s=>`<tr><td>${s.name}</td><td class="r">${s.exp}</td><td class="r"><b>${s.got}</b></td><td class="r">${mark(s.diff)}</td></tr>`).join("")
-    + `<tr><td><b>All cards</b></td><td class="r"><b>${P*10}</b></td><td class="r"><b>${est.total}</b></td><td class="r">${mark(est.total-P*10)}</td></tr>`;
+    + (perPack => `<tr><td><b>All cards</b></td><td class="r"><b>${P*perPack}</b></td><td class="r"><b>${est.total}</b></td><td class="r">${mark(est.total-P*perPack)}</td></tr>`)(est.slots.reduce((t,s)=>t+s.per,0));
   $("luckNote").textContent = missingHint(est) + (est.special ? ` (${est.special} special print${est.special===1?"":"s"} left out, since they come from other products.)` : "");
 }
 
@@ -1334,9 +1398,10 @@ function refresh(){
 $("setName").textContent = SET.name;
 document.title = `MaslinDex · ${SET.name}`;
 $("ratesNote").textContent = SET.ratesNote;
+if (SET.reverse === false) $("revNote").style.display = "none";
 function setStats(id){
   const st = SETS[id], cards = st.raw.split(";").length;
-  const total = cards + (st.main - st.noRev.length) + Object.keys(st.special).length;
+  const total = cards + (st.reverse === false ? 0 : st.main - st.noRev.length) + Object.keys(st.special).length;
   let have = 0;
   try { const d = JSON.parse(localStorage.getItem(st.store + (VIEW ? ".view" : ".v1")) || "null"); if (d && d.have) have = Object.keys(d.have).filter(k=>d.have[k]).length; } catch(e){}
   if (id === SET_ID) have = countHave(ITEMS);

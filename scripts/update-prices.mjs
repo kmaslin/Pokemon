@@ -28,18 +28,28 @@ for (const [id, set] of Object.entries(SETS)) {
   try {
     const CARDS = set.raw.split(";").map((s, i) => { const [name, r] = s.split("|"); return { n: i + 1, name, r }; });
     const NO_REV = new Set(set.noRev);
-    const keysOf = n => [String(n), ...(n <= set.main && !NO_REV.has(n) ? [n + "r"] : [])];
+    const keysOf = n => [String(n), ...(set.reverse !== false && n <= set.main && !NO_REV.has(n) ? [n + "r"] : [])];
+    // Cards whose printed number isn't the usual NNN/main (e.g. RGB Mew "R/RGB", Classic Collection "4/102").
+    const byNum = Object.fromEntries(Object.entries(set.nums || {}).map(([n, label]) => [label, +n]));
     const versions = CARDS.flatMap(c => keysOf(c.n));
 
-    const BASE = `https://tcgcsv.com/tcgplayer/3/${await groupOf(set)}`;
-    const products = (await get(`${BASE}/products`)).results;
-    const priceRows = (await get(`${BASE}/prices`)).results;
+    // The set's TCGplayer group, plus any extra groups (30th Celebration's Classic Collection is its own group).
+    const groupIds = [await groupOf(set), ...((set.tcg.extra || []).map(x => x.group))];
+    const products = [], priceRows = [];
+    for (const [i, g] of groupIds.entries()) {
+      const BASE = `https://tcgcsv.com/tcgplayer/3/${g}`;
+      (await get(`${BASE}/products`)).results.forEach(p => products.push(Object.assign(p, { extraGroup: i > 0 })));
+      priceRows.push(...(await get(`${BASE}/prices`)).results);
+    }
 
     const numOf = {}, names = {}, pids = {};
     for (const p of products) {
       const num = (p.extendedData || []).find(e => e.name === "Number");
-      const m = num && String(num.value).match(/^0*(\d+)\s*\//);
-      if (m) { numOf[p.productId] = +m[1]; names[+m[1]] = p.name; pids[+m[1]] = p.productId; } // name for Mass Entry, ID for card pictures
+      if (!num) continue;
+      const label = String(num.value).trim();
+      const m = !p.extraGroup && label.match(/^0*(\d+)\s*\//);
+      const n = byNum[label] || (m ? +m[1] : 0);
+      if (n) { numOf[p.productId] = n; names[n] = p.name; pids[n] = p.productId; } // name for Mass Entry, ID for card pictures
     }
     const prices = {}, printings = {};
     for (const row of priceRows) {
