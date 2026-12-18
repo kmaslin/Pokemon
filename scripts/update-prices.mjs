@@ -54,7 +54,9 @@ for (const [id, set] of Object.entries(SETS)) {
     const prices = {}, printings = {};
     for (const row of priceRows) {
       const n = numOf[row.productId]; if (!n || n > CARDS.length) continue;
-      const k = row.subTypeName === "Reverse Holofoil" ? n + "r" : String(n);
+      // Pokémon: "Reverse Holofoil" is the reverse version. Magic sets with foilIsRev: "Foil" of a main card is its foil version.
+      const isRev = row.subTypeName === "Reverse Holofoil" || (set.foilIsRev && row.subTypeName === "Foil" && n <= set.main);
+      const k = isRev ? n + "r" : String(n);
       printings[k] = row.subTypeName; // TCGplayer's printing name: Normal, Holofoil or Reverse Holofoil
       const v = row.marketPrice ?? row.midPrice; if (v == null) continue;
       prices[k] = Math.round(v * 100) / 100;
