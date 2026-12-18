@@ -409,7 +409,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-18 11:00 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-18 11:30 AM</div>
     </div>
   </section>
 
@@ -629,6 +629,9 @@ const SETS = {
     name: "Hobbit Book Covers", series: "Magic: The Gathering", released: "2026-08-14", slug: "hobbit-book-covers",
     code: "HOB", main: 10, store: "maslindex.hob", logo: "",
     productline: "Magic",   // TCGplayer Mass Entry product line
+    // Card pictures from Scryfall (TCGplayer's picture for #239 shows a token instead of the card).
+    imgHosts: { y: "https://cards.scryfall.io/png/front/{}" },
+    imgFiles: ["y4/a/4a4ca473-3000-4e98-9881-03372c4f79a5.png", "y8/a/8acfaac6-5a63-4fd6-999b-562e989e2ce1.png", "y0/c/0c13e282-bbfb-4601-94ff-803874634371.png", "ye/f/efc66a6b-8ac7-4cb7-82f1-710fb0e86f82.png", "y2/4/2401d2a5-f65b-4a13-906c-999990589a1e.png", "ya/4/a4adb258-381e-4e64-9f93-9fcf943be360.png", "y1/8/189a7d55-c3ec-4402-a3b3-72817f533e87.png", "ya/4/a416ca91-e646-40b4-824c-24aed6b9c683.png", "y6/c/6c6193e8-453b-49dd-ad65-ee6e363bff93.png", "yd/9/d9919a30-d60e-438e-b132-22e56b3cdf68.png", "y4/2/42a1986c-9585-4544-b5a7-bee4be5c4506.png", "yb/0/b0f29cce-324d-4229-8e29-692594b2e3c7.png", "y1/2/12d441b7-9349-47a1-b61e-9d563bc085b5.png", "y0/d/0db45ef8-5bc5-4914-9918-dae4ebf48153.png", "y0/e/0e29ba51-763c-48ec-95ec-9d6916f4db44.png", "yf/7/f7c75c32-a24f-46e5-9128-2df9a2ec11f9.png", "y5/0/5091e2bd-247d-4a1d-adf4-6e66324ee20b.png", "y4/9/49539856-989e-4f95-8e67-9cff4408cd87.png", "y9/a/9a0d62ce-8fd3-4465-b3aa-5d5052df30dc.png", "ye/d/edff761b-2c2a-414f-b0a3-25c3fdbcb0bc.png"],
     noPacks: true,          // a 10-card chase list from a bigger set: no pack odds or pack estimates
     // The 10 book cover cards (239-248), each in non-foil and foil, plus their surge foil versions (275-284).
     stdName: "Non-foil", revName: "Foil", revShort: "FOIL", revDesc: "Traditional foil, from Play or Collector Boosters",
