@@ -13,7 +13,7 @@ const get = async url => { const r = await fetch(url, { headers: { "User-Agent":
 let groups = null; // TCGCSV's list of Pokémon sets, only fetched if a set gives a name instead of a group number
 async function groupOf(set) {
   if (set.tcg.group) return set.tcg.group;
-  groups = groups || (await get("https://tcgcsv.com/tcgplayer/3/groups")).results;
+  groups = groups || (await get("https://tcgcsv.com/tcgplayer/3/groups")).results; // name lookup is for Pokémon sets
   const g = groups.find(g => g.abbreviation === set.code) || groups.find(g => g.name.toLowerCase().includes(set.tcg.name.toLowerCase()));
   if (!g) throw new Error("No TCGplayer group found for " + set.name);
   console.log(`${set.name}: TCGplayer group ${g.groupId} "${g.name}"`);
@@ -37,7 +37,7 @@ for (const [id, set] of Object.entries(SETS)) {
     const groupIds = [await groupOf(set), ...((set.tcg.extra || []).map(x => x.group))];
     const products = [], priceRows = [];
     for (const [i, g] of groupIds.entries()) {
-      const BASE = `https://tcgcsv.com/tcgplayer/3/${g}`;
+      const BASE = `https://tcgcsv.com/tcgplayer/${set.tcg.category || 3}/${g}`; // TCGplayer category: 3 = Pokémon, 1 = Magic
       (await get(`${BASE}/products`)).results.forEach(p => products.push(Object.assign(p, { extraGroup: i > 0 })));
       priceRows.push(...(await get(`${BASE}/prices`)).results);
     }
