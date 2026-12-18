@@ -46,9 +46,14 @@ for (const [id, set] of Object.entries(SETS)) {
     for (const p of products) {
       const num = (p.extendedData || []).find(e => e.name === "Number");
       if (!num) continue;
+      // Magic sets list tokens under the same collector numbers as real cards (HOB token 239 vs Gleaming Splendor 239): skip them.
+      if (/\btoken\b/i.test(p.name)) continue;
       const label = String(num.value).trim();
       const m = !p.extraGroup && label.match(/^0*(\d+)\s*\//);
       const n = byNum[label] || (m ? +m[1] : 0);
+      // Magic: also require the product name to start with our card's name, so a stray product can't take a card's number.
+      const simple = x => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (n && set.tcg.category === 1 && CARDS[n - 1] && !simple(p.name).startsWith(simple(CARDS[n - 1].name))) continue;
       if (n) { numOf[p.productId] = n; names[n] = p.name; pids[n] = p.productId; } // name for Mass Entry, ID for card pictures
     }
     const prices = {}, printings = {};
