@@ -247,6 +247,7 @@
   .pgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
   .pbox{background:var(--panel2); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px}
   .pbox span{color:var(--muted); font-size:13px} .pbox b{font-size:22px; font-variant-numeric:tabular-nums} .pbox small{color:var(--muted); font-size:12px}
+  .ppstart{display:flex; align-items:center; gap:8px; margin-top:10px} .ppstart select{flex:1; min-width:0; max-width:380px; font:inherit; color:var(--text); background:var(--panel2,var(--bg)); border:1px solid var(--line); border-radius:10px; padding:6px 8px}
   .ppbar{fill:var(--accent)} .ppdup{fill:color-mix(in srgb, var(--muted) 40%, transparent)} .ppnow{opacity:.45} .ppexp{fill:none; stroke:var(--gold); stroke-width:2.5; stroke-dasharray:6 5}
   .pchart{width:100%; height:auto; margin-top:14px; font-size:12px; display:block} .pchart text{fill:var(--muted)} .pchart line{stroke:var(--line)}
   .plegend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-top:4px} .plegend span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--c); margin-right:6px}
@@ -366,6 +367,7 @@
         <h2>New cards per pack</h2>
         <div class="sub" id="perPackSum"></div>
         <div id="perPackChart"></div>
+        <label class="sub ppstart" id="ppStartBox" style="display:none">Pack 1 starts <select id="ppStart"></select></label>
         <div class="sub" id="perPackNote" style="margin-top:8px"></div>
       </div>
       <div class="card">
@@ -416,7 +418,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-19 10:15 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-19 11:35 PM</div>
     </div>
   </section>
 
@@ -1502,9 +1504,22 @@ function pullStream(hist){
   }
   return {stream, since};
 }
+// Entry sessions: a break of 10+ minutes between cards starts a new one. Lets you say where pack-by-pack entry began,
+// so an initial batch of cards isn't counted as packs (and doesn't shift where every later pack starts).
+function pullSessions(stream){
+  const out = [];
+  stream.forEach((p,i) => { if (!i || Date.parse(p.t) - Date.parse(stream[i-1].t) >= 10*60000) out.push({t:p.t, i, n:0}); out[out.length-1].n++; });
+  return out;
+}
+const PP_KEY = () => SET.store + ".ppStart";
 function perPackData(){
   const N = packSlots().reduce((t,s)=>t+s.per, 0) || 10;
-  const {stream, since} = pullStream(HIST || []);
+  let {stream, since} = pullStream(HIST || []);
+  const sessions = pullSessions(stream);
+  let start = null; try { start = localStorage.getItem(PP_KEY()); } catch(e) {}
+  const from = start ? sessions.find(x => x.t === start) : null;
+  const skipped = from ? from.i : 0;
+  if (from) stream = stream.slice(from.i);
   const newKs = new Set(stream.filter(p=>p.isNew).map(p=>p.k));
   const owned = new Set(ITEMS.filter(it=>it.v!=="sp" && S.have[it.k] && !newKs.has(it.k)).map(it=>it.k)); // had before the log starts
   const before = owned.size, packs = [];
@@ -1514,7 +1529,7 @@ function perPackData(){
     chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); });
     packs.push({n:packs.length+1, size:chunk.length, isNew:chunk.filter(p=>p.isNew).length, exp:Math.min(N, exp), partial:chunk.length < N});
   }
-  return {N, packs, before, since};
+  return {N, packs, before, since, sessions, skipped, start: from ? from.t : ""};
 }
 function renderPerPack(){
   const card = $("perPackCard"); if (!card) return;
@@ -1528,7 +1543,15 @@ function renderPerPack(){
     return;
   }
   if (!HIST) { sum.textContent = ""; chart.innerHTML = ""; note.textContent = BACKEND_OK ? "Loading…" : "Shows up once the app has synced with the family sheet."; return; }
-  const {N, packs, before, since} = perPackData();
+  const {N, packs, before, since, sessions, skipped, start} = perPackData();
+  const box = $("ppStartBox"), sel = $("ppStart");
+  box.style.display = sessions.length > 1 ? "" : "none";
+  if (sessions.length > 1) {
+    const when = t => new Date(t).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
+    sel.innerHTML = sessions.map((x,i) => `<option value="${i ? x.t : ""}">${i ? `${when(x.t)} · skip ${x.i} card${x.i===1?"":"s"}` : "With the first card logged"}</option>`).join("");
+    sel.value = start;
+    sel.onchange = () => { try { sel.value ? localStorage.setItem(PP_KEY(), sel.value) : localStorage.removeItem(PP_KEY()); } catch(e) {} renderPerPack(); };
+  }
   const full = packs.filter(p=>!p.partial);
   if (!full.length) { chart.innerHTML = ""; sum.textContent = "";
     note.textContent = `Fills in as you add cards: every ${N} cards entered count as one pack, new ones and spares together.`; return; }
@@ -1540,7 +1563,9 @@ function renderPerPack(){
   chart.innerHTML = perPackSvg(packs, N);
   const head = since ? `Counting from ${new Date(since).toLocaleDateString([], {month:"short", day:"numeric"})}, when the collection was last uploaded or reset. ` : "";
   note.innerHTML = head + `Every ${N} cards you enter, spares included, count as one pack, in the order you entered them. It's truest when you enter one pack at a time.`
-    + (before ? ` ${before} card${before===1?"":"s"} already in the binder before the sheet's log began aren't counted as pulls.` : "");
+    + (skipped ? ` The ${skipped} cards entered before pack 1 count as already in the binder, not as packs.`
+       : before ? ` ${before} card${before===1?"":"s"} already in the binder before the sheet's log began aren't counted as pulls.` : "")
+    + (sessions.length > 1 && !skipped ? " If you entered a batch of cards before going pack by pack, pick where the packs start." : "");
 }
 function perPackSvg(packs, N){
   const W = Math.max(300, ($("perPackChart").clientWidth||640)), H = 190, L = 30, R = 10, T = 10, B = 26;
