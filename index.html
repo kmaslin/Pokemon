@@ -418,7 +418,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-19 11:35 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-20 3:20 PM</div>
     </div>
   </section>
 
@@ -1522,14 +1522,22 @@ function perPackData(){
   if (from) stream = stream.slice(from.i);
   const newKs = new Set(stream.filter(p=>p.isNew).map(p=>p.k));
   const owned = new Set(ITEMS.filter(it=>it.v!=="sp" && S.have[it.k] && !newKs.has(it.k)).map(it=>it.k)); // had before the log starts
-  const before = owned.size, packs = [];
-  for (let i = 0; i < stream.length; i += N) {
-    const chunk = stream.slice(i, i+N);
-    const exp = ITEMS.reduce((t,it)=> it.v==="sp" || owned.has(it.k) ? t : t + packQ(it), 0); // expected new cards, given what you had
-    chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); });
-    packs.push({n:packs.length+1, size:chunk.length, isNew:chunk.filter(p=>p.isNew).length, exp:Math.min(N, exp), partial:chunk.length < N});
-  }
-  return {N, packs, before, since, sessions, skipped, start: from ? from.t : ""};
+  const before = owned.size, packs = [], loose = [];
+  // A pack never spans a break of 10+ minutes: each sitting is cut into whole packs on its own. Cards left over in a
+  // sitting that don't make a whole pack (fixes, a forgotten card) are left out, so they can't shift every pack after them.
+  // The newest sitting's leftover is the pack being entered now.
+  const sits = pullSessions(stream);
+  sits.forEach((ses, si) => {
+    const part = stream.slice(ses.i, ses.i + ses.n), lastSit = si === sits.length - 1;
+    for (let i = 0; i < part.length; i += N) {
+      const chunk = part.slice(i, i+N);
+      if (chunk.length < N && !lastSit) { chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); }); loose.push({t:chunk[0].t, n:chunk.length}); continue; }
+      const exp = ITEMS.reduce((t,it)=> it.v==="sp" || owned.has(it.k) ? t : t + packQ(it), 0); // expected new cards, given what you had
+      chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); });
+      packs.push({n:packs.length+1, size:chunk.length, isNew:chunk.filter(p=>p.isNew).length, exp:Math.min(N, exp), partial:chunk.length < N});
+    }
+  });
+  return {N, packs, before, since, sessions, skipped, loose, start: from ? from.t : ""};
 }
 function renderPerPack(){
   const card = $("perPackCard"); if (!card) return;
@@ -1543,7 +1551,7 @@ function renderPerPack(){
     return;
   }
   if (!HIST) { sum.textContent = ""; chart.innerHTML = ""; note.textContent = BACKEND_OK ? "Loading…" : "Shows up once the app has synced with the family sheet."; return; }
-  const {N, packs, before, since, sessions, skipped, start} = perPackData();
+  const {N, packs, before, since, sessions, skipped, loose, start} = perPackData();
   const box = $("ppStartBox"), sel = $("ppStart");
   box.style.display = sessions.length > 1 ? "" : "none";
   if (sessions.length > 1) {
@@ -1562,9 +1570,10 @@ function renderPerPack(){
     + ` · about <b>${lp.exp.toFixed(1)}</b> new is typical for your next pack, from the pull rates.`;
   chart.innerHTML = perPackSvg(packs, N);
   const head = since ? `Counting from ${new Date(since).toLocaleDateString([], {month:"short", day:"numeric"})}, when the collection was last uploaded or reset. ` : "";
-  note.innerHTML = head + `Every ${N} cards you enter, spares included, count as one pack, in the order you entered them. It's truest when you enter one pack at a time.`
+  note.innerHTML = head + `Every ${N} cards you enter in one sitting, spares included, count as one pack, in the order you entered them. It's truest when you enter one pack at a time.`
     + (skipped ? ` The ${skipped} cards entered before pack 1 count as already in the binder, not as packs.`
        : before ? ` ${before} card${before===1?"":"s"} already in the binder before the sheet's log began aren't counted as pulls.` : "")
+    + (loose.length ? ` ${loose.reduce((t,l)=>t+l.n,0)} card${loose.reduce((t,l)=>t+l.n,0)===1?"":"s"} entered at ${loose.map(l=>new Date(l.t).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})).join(", ")} didn't make a whole pack, so ${loose.length===1&&loose[0].n===1?"it's":"they're"} left out; a pack never spans a 10-minute break.` : "")
     + (sessions.length > 1 && !skipped ? " If you entered a batch of cards before going pack by pack, pick where the packs start." : "");
 }
 function perPackSvg(packs, N){
