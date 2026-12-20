@@ -247,6 +247,7 @@
   .pgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
   .pbox{background:var(--panel2); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px}
   .pbox span{color:var(--muted); font-size:13px} .pbox b{font-size:22px; font-variant-numeric:tabular-nums} .pbox small{color:var(--muted); font-size:12px}
+  .ppbar{fill:var(--accent)} .ppdup{fill:color-mix(in srgb, var(--muted) 40%, transparent)} .ppnow{opacity:.45} .ppexp{fill:none; stroke:var(--gold); stroke-width:2.5; stroke-dasharray:6 5}
   .pchart{width:100%; height:auto; margin-top:14px; font-size:12px; display:block} .pchart text{fill:var(--muted)} .pchart line{stroke:var(--line)}
   .plegend{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-top:4px} .plegend span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:3px; background:var(--c); margin-right:6px}
   .bigrow{display:grid; grid-template-columns:auto 1fr auto 84px; gap:10px; align-items:center; width:100%; text-align:left; padding:9px 4px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--text); font-size:14px}
@@ -361,6 +362,12 @@
         <div class="kv" id="packNext"></div>
         <div class="sub" id="packHealth" style="margin-top:10px"></div>
       </div>
+      <div class="card" id="perPackCard" style="grid-column:1/-1">
+        <h2>New cards per pack</h2>
+        <div class="sub" id="perPackSum"></div>
+        <div id="perPackChart"></div>
+        <div class="sub" id="perPackNote" style="margin-top:8px"></div>
+      </div>
       <div class="card">
         <h2>By rarity</h2>
         <div id="byRarity"></div>
@@ -409,7 +416,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-18 11:30 AM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-19 10:15 PM</div>
     </div>
   </section>
 
@@ -1309,7 +1316,8 @@ function openShop(i){
   toast(`${l.items.length} cards sent to TCGplayer. Tick only ${l.print}.`);
 }
 function renderStats(){
-  renderLog(); renderPrices();
+  renderLog(); renderPrices(); renderPerPack();
+  if ($("v-stats").classList.contains("on")) loadHistory();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
   const all = countHave(ITEMS);
   const anyVer = n => ITEMS.some(it=>it.n===n && S.have[it.k]);
@@ -1457,6 +1465,95 @@ function renderLuck(){
   $("luckSlots").innerHTML = est.slots.map(s=>`<tr><td>${s.name}</td><td class="r">${s.exp}</td><td class="r"><b>${s.got}</b></td><td class="r">${mark(s.diff)}</td></tr>`).join("")
     + (perPack => `<tr><td><b>All cards</b></td><td class="r"><b>${P*perPack}</b></td><td class="r"><b>${est.total}</b></td><td class="r">${mark(est.total-P*perPack)}</td></tr>`)(est.slots.reduce((t,s)=>t+s.per,0));
   $("luckNote").textContent = missingHint(est) + (est.special ? ` (${est.special} special print${est.special===1?"":"s"} left out, since they come from other products.)` : "");
+}
+
+// ---------- New cards per pack ----------
+// The sheet's Log has every change in order. Replaying it gives the order cards were pulled: each "Caught!" is a new
+// card, each "Spares a → b" going up is a repeat, and anything bought is left out. That list is cut into packs of the
+// set's pack size, in the order the cards were entered, so it's truest when one pack is entered at a time.
+let HIST = null, HIST_SIG = null, HIST_BUSY = false, HIST_OLD = false;
+const histSig = () => SET_ID + "|" + ((S.log && S.log[0] && S.log[0].t) || "") + "|" + (S.log ? S.log.length : "x");
+async function loadHistory(){
+  if (!API_URL || SET.noPacks || !BACKEND_OK || HIST_BUSY || !S.log) return;
+  const sig = histSig(); if (sig === HIST_SIG) return;
+  HIST_BUSY = true;
+  try {
+    const r = await fetch(API_URL + (API_URL.includes("?")?"&":"?") + "set=" + SET_ID + "&history=1&t=" + Date.now());
+    const d = await r.json();
+    if (d.ok && d.set === SET_ID) { HIST_OLD = !Array.isArray(d.history); HIST = HIST_OLD ? null : d.history; HIST_SIG = sig; renderPerPack(); }
+  } catch(e) { /* try again on the next sync */ }
+  HIST_BUSY = false;
+}
+function pullStream(hist){
+  const byK = Object.fromEntries(ITEMS.map(it=>[it.k, it]));
+  let stream = [], since = null;
+  const num = (re, ch) => { const m = ch.match(re); return m ? (+m[2]) - (+m[1]) : 0; };
+  const dropLast = (k, isNew) => { for (let i = stream.length-1; i >= 0; i--) if (stream[i].k===k && stream[i].isNew===isNew) { stream.splice(i,1); return true; } return false; };
+  for (const [t, k, ch] of hist) {
+    if (!k) { stream = []; since = t; continue; }          // whole collection replaced: start counting again from here
+    const it = byK[k]; if (!it || it.v==="sp") continue;    // special prints don't come from packs
+    const caught = /Caught!/.test(ch), back = /Back to Need/.test(ch);
+    const dSp = num(/Spares (\d+) → (\d+)/, ch), dBt = num(/Bought (\d+) → (\d+)/, ch), dTr = num(/Traded away (\d+) → (\d+)/, ch);
+    if (back) dropLast(k, true);                             // an undo or a mis-tap
+    if (dSp < 0 && dTr <= 0) for (let i = 0; i < -dSp; i++) dropLast(k, false); // spares fixed downward, not traded
+    let pulled = Math.max(0, (caught?1:0) + Math.max(0,dSp) - Math.max(0,dBt));
+    if (caught && dBt <= 0) { stream.push({k, isNew:true, t}); pulled--; }
+    for (; pulled > 0; pulled--) stream.push({k, isNew:false, t});
+  }
+  return {stream, since};
+}
+function perPackData(){
+  const N = packSlots().reduce((t,s)=>t+s.per, 0) || 10;
+  const {stream, since} = pullStream(HIST || []);
+  const newKs = new Set(stream.filter(p=>p.isNew).map(p=>p.k));
+  const owned = new Set(ITEMS.filter(it=>it.v!=="sp" && S.have[it.k] && !newKs.has(it.k)).map(it=>it.k)); // had before the log starts
+  const before = owned.size, packs = [];
+  for (let i = 0; i < stream.length; i += N) {
+    const chunk = stream.slice(i, i+N);
+    const exp = ITEMS.reduce((t,it)=> it.v==="sp" || owned.has(it.k) ? t : t + packQ(it), 0); // expected new cards, given what you had
+    chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); });
+    packs.push({n:packs.length+1, size:chunk.length, isNew:chunk.filter(p=>p.isNew).length, exp:Math.min(N, exp), partial:chunk.length < N});
+  }
+  return {N, packs, before, since};
+}
+function renderPerPack(){
+  const card = $("perPackCard"); if (!card) return;
+  if (SET.noPacks) { card.style.display = "none"; return; }
+  card.style.display = "";
+  const note = $("perPackNote"), sum = $("perPackSum"), chart = $("perPackChart");
+  if (!API_URL || !S.log || HIST_OLD) {
+    sum.textContent = ""; chart.innerHTML = "";
+    note.innerHTML = !API_URL ? "This graph is built from the family sheet's change log, so it shows up in the app once it's connected to the sheet."
+      : "Turn this on by pasting the latest Code.gs into Apps Script, then Deploy → Manage deployments → Edit → New version.";
+    return;
+  }
+  if (!HIST) { sum.textContent = ""; chart.innerHTML = ""; note.textContent = BACKEND_OK ? "Loading…" : "Shows up once the app has synced with the family sheet."; return; }
+  const {N, packs, before, since} = perPackData();
+  const full = packs.filter(p=>!p.partial);
+  if (!full.length) { chart.innerHTML = ""; sum.textContent = "";
+    note.textContent = `Fills in as you add cards: every ${N} cards entered count as one pack, new ones and spares together.`; return; }
+  const avg = a => a.length ? a.reduce((t,p)=>t+p.isNew,0)/a.length : 0;
+  const first = full.slice(0,5), last = full.slice(-5), lp = full[full.length-1];
+  sum.innerHTML = `Last full pack: <b>${lp.isNew} new</b> of ${N}` + (full.length > 5
+    ? ` · first ${first.length} packs averaged <b>${avg(first).toFixed(1)}</b> new, the last ${last.length} averaged <b>${avg(last).toFixed(1)}</b>` : "")
+    + ` · about <b>${lp.exp.toFixed(1)}</b> new is typical for your next pack, from the pull rates.`;
+  chart.innerHTML = perPackSvg(packs, N);
+  const head = since ? `Counting from ${new Date(since).toLocaleDateString([], {month:"short", day:"numeric"})}, when the collection was last uploaded or reset. ` : "";
+  note.innerHTML = head + `Every ${N} cards you enter, spares included, count as one pack, in the order you entered them. It's truest when you enter one pack at a time.`
+    + (before ? ` ${before} card${before===1?"":"s"} already in the binder before the sheet's log began aren't counted as pulls.` : "");
+}
+function perPackSvg(packs, N){
+  const W = Math.max(300, ($("perPackChart").clientWidth||640)), H = 190, L = 30, R = 10, T = 10, B = 26;
+  const bw = (W-L-R)/packs.length, gap = bw > 6 ? Math.min(4, bw*.2) : 0;
+  const y = v => T + (H-T-B) * (1 - v/N);
+  const ticks = [0, Math.round(N/2), N].map(v => `<text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text><line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/>`).join("");
+  const bars = packs.map((p,i) => { const x = L + i*bw + gap/2, w = Math.max(1, bw-gap), cls = p.partial ? " ppnow" : "";
+    return `<rect class="ppdup${cls}" x="${x.toFixed(1)}" y="${y(p.size).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(0)-y(p.size)).toFixed(1)}" rx="2"><title>Pack ${p.n}${p.partial?" (so far)":""}: ${p.isNew} new, ${p.size-p.isNew} repeats</title></rect>`
+      + `<rect class="ppbar${cls}" x="${x.toFixed(1)}" y="${y(p.isNew).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(0)-y(p.isNew)).toFixed(1)}" rx="2"><title>Pack ${p.n}${p.partial?" (so far)":""}: ${p.isNew} new, ${p.size-p.isNew} repeats</title></rect>`; }).join("");
+  const exp = `<polyline class="ppexp" points="${packs.map((p,i)=>`${(L+(i+.5)*bw).toFixed(1)},${y(p.exp).toFixed(1)}`).join(" ")}"/>`;
+  return `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="New cards in each pack">${ticks}${bars}${packs.length>1?exp:""}
+    <text x="${L}" y="${H-6}">Pack 1</text><text x="${W-R}" y="${H-6}" text-anchor="end">Pack ${packs.length}${packs[packs.length-1].partial?" (so far)":""}</text></svg>
+    <div class="plegend"><span style="--c:var(--accent)">New for the binder</span><span style="--c:color-mix(in srgb, var(--muted) 40%, transparent)">Repeats</span><span style="--c:var(--gold)">Typical for that pack</span></div>`;
 }
 
 // ---------- Nav ----------
