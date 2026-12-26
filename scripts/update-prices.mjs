@@ -79,6 +79,29 @@ for (const [id, set] of Object.entries(SETS)) {
       }
     } catch (e) { console.log(`${set.name}: could not read the sheet:`, e.message); }
 
+    // Black Star Promos from this set's products (Delta Reign's MEP 111–117). Priced on their own, never in the set totals.
+    if (set.promos && set.promos.list.length) {
+      try {
+        const simple = x => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const BASE = `https://tcgcsv.com/tcgplayer/3/${set.promos.tcg.group}`;
+        const pp = (await get(`${BASE}/products`)).results, pr = (await get(`${BASE}/prices`)).results;
+        let found = 0;
+        for (const promo of set.promos.list) {
+          const want = String(promo.num || promo.id);
+          const cand = pp.filter(x => { const num = (x.extendedData || []).find(e => e.name === "Number"); return num && String(num.value).trim().replace(/^0+/, "") === want; })
+            .filter(x => simple(x.name).startsWith(simple(promo.name)))
+            .filter(x => promo.pc ? /pokemon center/i.test(x.name) : !/pokemon center|\[staff\]|prerelease/i.test(x.name));
+          if (cand.length !== 1) { console.log(`${set.name} promo ${promo.id}: ${cand.length} matches`, cand.map(x => x.name)); continue; }
+          const prod = cand[0], k = "p" + promo.id;
+          names[k] = prod.name; pids[k] = prod.productId;
+          const rows = pr.filter(r => r.productId === prod.productId);
+          const row = rows.find(r => r.subTypeName === "Holofoil") || rows.find(r => r.subTypeName === "Normal") || rows[0];
+          if (row) { printings[k] = row.subTypeName; const v = row.marketPrice ?? row.midPrice; if (v != null) { prices[k] = Math.round(v * 100) / 100; found++; } }
+        }
+        console.log(`${set.name}: prices for ${found} of ${set.promos.list.length} promos.`);
+      } catch (e) { console.log(`${set.name} promos: ${e.message}`); }
+    }
+
     const cheapest = n => Math.min(...keysOf(n).map(k => prices[k] ?? Infinity));
     writeFileSync(set.files.prices, JSON.stringify({ updated: today, source: "TCGplayer market price (Near Mint) via tcgcsv.com", prices, printings, names, pids }));
 

@@ -329,6 +329,7 @@
         <option value="std">Regular cards</option>
         <option value="rev">Reverse holos</option>
         <option value="sp">Special prints</option>
+        <option value="pr">Promos</option>
       </select>
       <select id="fRarity"></select>
       <select id="fOwn">
@@ -401,6 +402,7 @@
         <h2>Special prints</h2>
         <div class="sub" style="margin-bottom:4px">Not in booster packs. These come in other products.</div>
         <div id="spList"></div>
+        <div id="prBox" style="display:none"><div class="needh" style="margin-top:14px">Black Star Promos <span class="sub">(at the back of the binder, not counted in the set totals)</span></div><div id="prList"></div></div>
       </div>
       <div class="card" id="logCard" style="grid-column:1/-1">
         <h2>Recent changes</h2>
@@ -418,7 +420,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div class="sub" id="pwRow" style="margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap"></div>
       </div>
-      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-20 3:20 PM</div>
+      <div class="sub" style="grid-column:1/-1; text-align:center; font-size:12px; opacity:.7">MaslinDex version 2026-12-25 11:05 PM<span id="scriptVer"></span></div>
     </div>
   </section>
 
@@ -528,6 +530,21 @@ const SETS = {
       45:{label:"Stamped holo", src:"“What's Your Favorite?” stamp: gift with purchase at Best Buy"},
       53:{label:"Stamped holo", src:"“What's Your Favorite?” stamp: gift with purchase at EB Games (Canada and Australia)"},
       75:{label:"Non-holo", src:"Build & Battle Box exclusive"}
+    },
+    // Black Star Promos that come in Delta Reign products. Their own cards (own art and number), so they go at the back of
+    // the binder and are left out of the set totals. pid = TCGplayer product, used for the picture.
+    promos: {
+      code: "MEP", tcg: { group: 24451 },  // TCGCSV / TCGplayer group "ME: Mega Evolution Promo"
+      list: [
+        {id:"111", name:"Masquerain", src:"Delta Reign Build & Battle Box", pid:730455},
+        {id:"112", name:"Magmortar", src:"Delta Reign Build & Battle Box", pid:730453},
+        {id:"113", name:"Enamorus", src:"Delta Reign Build & Battle Box", pid:730451},
+        {id:"114", name:"Kommo-o", src:"Delta Reign Build & Battle Box", pid:730130},
+        {id:"115", name:"Spritzee", label:"Cosmos holo", tag:"COSMOS", src:"Delta Reign single-pack blister", pid:732591},
+        {id:"116", name:"Seel", label:"Cosmos holo", tag:"COSMOS", src:"Delta Reign 3-pack blister", pid:731807},
+        {id:"117", name:"Kyogre", src:"Delta Reign Elite Trainer Box. The Kyogre Illustration Rare art, kept out of the set to be the box's promo.", pid:731799},
+        {id:"117pc", num:"117", name:"Kyogre", label:"Pokémon Center", tag:"PC", pc:true, src:"Pokémon Center Elite Trainer Box: same card with the Pokémon Center logo above the attacks", pid:732872}
+      ]
     },
     notes: {
       84:"The set's star, and the easiest Mega Rayquaza to get.",
@@ -699,7 +716,8 @@ const RAR = {
   RGB:{name:"RGB Rare", short:"RGB"},
   E:  {name:"Basic Energy", short:"E"},
   BC: {name:"Book Cover", short:"BC"},
-  SF: {name:"Surge Foil", short:"SF"}
+  SF: {name:"Surge Foil", short:"SF"},
+  BSP:{name:"Black Star Promo", short:"MEP"}
 };
 Object.entries(SET.rates).forEach(([r,[any,one]]) => Object.assign(RAR[r], {any, one}));
 const RORDER = SET.order || ["C","U","R","DR","IR","UR","SIR","MHR"];
@@ -711,18 +729,23 @@ const SPECIAL = SET.special;
 const NOTES = SET.notes;
 const CARDS = RAW.split(";").map((s,i)=>{ const [name,r]=s.split("|"); return {n:i+1, name, r}; });
 const TOTAL = CARDS.length; // 141 for Delta Reign
+// Promos get card numbers from 901 up, so they never clash with the set's own 1–141.
+const PROMO_SET = SET.promos || {list:[]};
+const PROMOS = PROMO_SET.list.map((p,i)=>({n:901+i, k:"p"+p.id, name:p.name, r:"BSP", promo:p}));
+const CARD = n => n > 900 ? PROMOS[n-901] : CARDS[n-1];
 const PER_PAGE = 12, COLS = 4;
 const pad = n => String(n).padStart(3,"0");
-const NUM = n => (SET.nums||{})[n] || `${pad(n)}/${pad(MAIN)}`; // how the card prints its number, e.g. 072/103
-const LBL = n => (SET.labels||{})[n] || pad(n);                    // short label on pockets and lists, e.g. 072
+const NUM = n => n > 900 ? `${PROMO_SET.code} ${CARD(n).promo.num||CARD(n).promo.id}` : (SET.nums||{})[n] || `${pad(n)}/${pad(MAIN)}`; // how the card prints its number, e.g. 072/103
+const LBL = n => n > 900 ? NUM(n) : (SET.labels||{})[n] || pad(n);                    // short label on pockets and lists, e.g. 072
 // Card art. First choice: your copy in Google Drive (file IDs come from the backend's Images tab).
 // Then Drive's thumbnail link, then the set's image server, then TCGplayer's picture.
 // If none load, the colored card shows instead.
 let PIDS = {}; // card number -> TCGplayer product ID (from the price file)
 // The set's own picture link for a card. {n} = 012, {num} = 12, {name} = Card_Name, {v} = Standard or Holo.
 function imgUrl(n){
+  if (n > 900) return "";
   if (SET.imgFiles) { const f = SET.imgFiles[n-1]; return f ? SET.imgHosts[f[0]].replace("{}", f.slice(1)) : ""; }
-  const c = CARDS[n-1];
+  const c = CARD(n);
   return SET.img.replace("{n}", pad(n)).replace("{num}", n)
     .replace("{name}", (SET.imgNames||{})[n] || c.name.replace(/[^A-Za-z0-9-]+/g, "_"))
     .replace("{v}", ["C","U"].includes(c.r) ? "Standard" : "Holo");
@@ -731,7 +754,8 @@ function imgSources(n){
   const id = (S.images||{})[String(n)], out = [];
   if (id) out.push(`https://lh3.googleusercontent.com/d/${id}=w800`, `https://drive.google.com/thumbnail?id=${id}&sz=w800`);
   if (SET.img || SET.imgFiles) { const u = imgUrl(n); if (u) out.push(u); }
-  if (PIDS[n]) out.push(`https://tcgplayer-cdn.tcgplayer.com/product/${PIDS[n]}_in_1000x1000.jpg`);
+  const pid = n > 900 ? (PIDS[CARD(n).k] || CARD(n).promo.pid) : PIDS[n];
+  if (pid) out.push(`https://tcgplayer-cdn.tcgplayer.com/product/${pid}_in_1000x1000.jpg`);
   return out;
 }
 const IMGTRY = {}; // card number -> index of the source to use (bumped when one fails)
@@ -753,27 +777,31 @@ CARDS.forEach(c=>{
   if (SET.reverse !== false && c.n<=MAIN && !NO_REV.has(c.n)) ITEMS.push({k:c.n+"r", n:c.n, v:"rev"});
 });
 Object.keys(SPECIAL).forEach(n=>ITEMS.push({k:n+"s", n:+n, v:"sp"}));
-const VORD = {std:0, rev:1, sp:2};
+PROMOS.forEach(p=>ITEMS.push({k:p.k, n:p.n, v:"pr"}));   // keys "p111", "p117pc"
+const VORD = {std:0, rev:1, sp:2, pr:3};
+const XTRA = it => it.v==="sp" || it.v==="pr";          // not from this set's packs
+const SET_ITEMS = ITEMS.filter(it=>it.v!=="pr");         // what the set totals count
 const BROKEN = new Set(); // card numbers whose image failed to load this session
 const BYKEY = Object.fromEntries(ITEMS.map(it=>[it.k,it]));
 const versionsOf = n => ITEMS.filter(it=>it.n===n);
 function verLabel(it){
-  const c = CARDS[it.n-1];
+  const c = CARD(it.n);
   if (it.v==="rev") return SET.revName || "Reverse holo";
   if (it.v==="sp") return SPECIAL[it.n].label;
+  if (it.v==="pr") return c.promo.label || "Promo";
   if (c.r==="SF") return "Surge foil";
   if (SET.stdName) return SET.stdName;
   return SET.allHolo || !["C","U"].includes(c.r) ? "Holo" : "Regular";
 }
 const REVNAME = (SET.revName || "Reverse holo").toLowerCase(); // "reverse holo", or "foil" for Magic sets
-const verShort = it => it.v==="rev" ? (SET.revShort || "REV") : it.v==="sp" ? (SPECIAL[it.n].label==="Non-holo"?"NON-HOLO":"STAMP") : "";
+const verShort = it => it.v==="rev" ? (SET.revShort || "REV") : it.v==="pr" ? (CARD(it.n).promo.tag || "") : it.v==="sp" ? (SPECIAL[it.n].label==="Non-holo"?"NON-HOLO":"STAMP") : "";
 
 // Binder layouts: "set" = the regular cards; "master" = each card followed by its reverse holo, then special prints at the back.
 function sequence(layout){
   if (layout!=="master") return ITEMS.filter(it=>it.v==="std");
   const seq = [];
   CARDS.forEach(c=>{ seq.push(BYKEY[String(c.n)]); if (BYKEY[c.n+"r"]) seq.push(BYKEY[c.n+"r"]); });
-  ITEMS.filter(it=>it.v==="sp").forEach(it=>seq.push(it));
+  ITEMS.filter(XTRA).forEach(it=>seq.push(it)); // special prints, then promos
   return seq;
 }
 
@@ -806,6 +834,18 @@ function setSync(state){
 // Sets other than Delta Reign only sync once the sheet's script says it knows that set. An older script
 // ignores the set and would write to the Delta Reign tab, so until then their changes stay on this device.
 let BACKEND_OK = SET_ID === "dr";
+// The sheet script's version from its replies (e.g. "v6.0 · 2026-12-25 22:10"). Older scripts don't send one,
+// and they don't know about promos, so promo changes wait until the new script is deployed.
+let SCRIPT = undefined;
+function noteScript(d){
+  SCRIPT = d.script || null;
+  const el = $("scriptVer"); if (el) el.textContent = " · sheet script " + (SCRIPT || "v? (older script)");
+}
+function promoLocked(k){
+  if (!k || k[0]!=="p" || !API_URL || SCRIPT) return false;
+  toast(SCRIPT === null ? "To save promos to the family sheet, paste the latest sheet script and deploy a new version first." : "Still connecting to the family sheet. Try again in a moment.");
+  return true;
+}
 const sheetKnows = d => (d.set || "dr") === SET_ID;
 const cardOp = k => ({op:"card", k, have:!!S.have[k], extra:S.extra[k]||0, want:!!S.want[k], traded:(S.traded||{})[k]||0, bought:(S.bought||{})[k]||0});
 const replaceOp = () => ({op:"replace", have:S.have, extra:S.extra, want:S.want, traded:S.traded||{}, bought:S.bought||{}, packs:S.packs});
@@ -843,8 +883,12 @@ async function flush(){
       syncing = false; setSync("locked"); if (!pwAsked) { pwAsked = true; openPw(true); } return;
     }
     if (!d.ok && /Unknown set|needs setup/.test(d.error||"")) { BACKEND_OK = false; syncing = false; setSync("update"); return; }
+    if (!d.ok && /Unknown card: p/.test(d.error||"")) { // an older script that has no promo rows: drop those changes, keep the rest
+      pending = pending.filter(p => !(p.op==="card" && String(p.k)[0]==="p")); savePending(); syncing = false; SCRIPT = null;
+      toast("The family sheet needs the latest script before it can save promos."); if (pending.length) flush(); else setSync("update"); return; }
     if (!d.ok) throw new Error(d.error||"sync failed");
     if (!sheetKnows(d)) { BACKEND_OK = false; syncing = false; setSync("update"); return; }
+    noteScript(d);
     pending = pending.filter(p => !ops.includes(p)); savePending(); // keep anything changed while this save was on its way
     if (!pending.length) applyRemote(d);
     setSync("ok"); ok = true;
@@ -868,7 +912,7 @@ async function pull(first, quiet){
     if (!d.ok) throw new Error(d.error||"sync failed");
     syncing = false;
     if (!sheetKnows(d)) { setSync("update"); return; } // the sheet's script doesn't know this set yet
-    BACKEND_OK = true;
+    BACKEND_OK = true; noteScript(d);
     const remoteEmpty = !Object.keys(d.have||{}).length && !d.packs;
     const localHas = Object.keys(S.have).length || S.packs;
     // First connection ever from this device: upload what's on it. A device that has synced before never does
@@ -899,7 +943,7 @@ function spotOf(k){ const i = POS[k]; if (i===undefined) return null; return {pa
 const owned = it => (S.have[it.k] ? 1 : 0) + (S.extra[it.k] || 0) + ((S.traded||{})[it.k] || 0); // every copy you've had
 const copies = it => Math.max(0, owned(it) - ((S.bought||{})[it.k] || 0));                          // ...that came from your packs
 const tally = pred => ITEMS.filter(pred).reduce((s,it)=>s+copies(it), 0);
-const ofRarity = r => it => it.v==="std" && CARDS[it.n-1].r===r;
+const ofRarity = r => it => it.v==="std" && CARD(it.n).r===r;
 // A pack is 10 cards: 4 commons, 3 uncommons, 1 rare slot, 2 reverse-holo slots (the 2nd can be an IR or better).
 function packSlots(){
   if (SET.pack) return SET.pack.slots.map(s => ({name:s.name, short:s.short, per:s.per, got: s.rar.reduce((t,r)=>t+tally(ofRarity(r)),0)}));
@@ -967,13 +1011,13 @@ function renderBinder(){
   show.forEach(pg=>{
     if (pg===0){ // inside-cover page with the set logo
       const cv = document.createElement("div"); cv.className="page cover";
-      const have = ITEMS.filter(it=>S.have[it.k]).length;
+      const have = SET_ITEMS.filter(it=>S.have[it.k]).length;
       // The set's chase cards fanned out behind the logo, with a soft glow of the art behind everything.
       const fan = (SET.cover || []).filter(n => !BROKEN.has(n) && IMG(n));
       const mid = fan[1] || fan[0];
       cv.innerHTML = (mid ? `<div class="cvbg" style="background-image:url('${IMG(mid)}')"></div>` : "")
-        + (fan.length ? `<div class="cvfan">${fan.map((n,i)=>`<img class="c${i}" src="${IMG(n)}" alt="${CARDS[n-1].name}" referrerpolicy="no-referrer" data-n="${n}">`).join("")}</div>` : "")
-        + `${SET.logo ? `<img class="cvlogo" src="${SET.logo}" alt="${SET.name}">` : `<div class="cvname">${SET.name}</div>`}<div class="cvset">${SET.series} · ${SET.name}</div><div class="cvcount">${have} / ${ITEMS.length} collected</div>`;
+        + (fan.length ? `<div class="cvfan">${fan.map((n,i)=>`<img class="c${i}" src="${IMG(n)}" alt="${CARD(n).name}" referrerpolicy="no-referrer" data-n="${n}">`).join("")}</div>` : "")
+        + `${SET.logo ? `<img class="cvlogo" src="${SET.logo}" alt="${SET.name}">` : `<div class="cvname">${SET.name}</div>`}<div class="cvset">${SET.series} · ${SET.name}</div><div class="cvcount">${have} / ${SET_ITEMS.length} collected</div>`;
       cv.querySelectorAll(".cvfan img").forEach(im => wireImg(im, +im.dataset.n, () => im.remove()));
       spread.appendChild(cv); return;
     }
@@ -983,13 +1027,13 @@ function renderBinder(){
       const it = SEQ[(pg-1)*PER_PAGE + s];
       const b = document.createElement("button");
       if (!it){ b.className="slot empty-pocket"; b.disabled=true; el.appendChild(b); continue; }
-      const c = CARDS[it.n-1], has = !!S.have[it.k];
+      const c = CARD(it.n), has = !!S.have[it.k];
       tot++; if (has) own++;
-      b.className = "slot" + (has?" have":"") + (has && !BROKEN.has(it.n) && IMG(it.n)?" pic":"") + (isHit(c.r)?" hit":"") + (it.v==="rev"?" rev":"") + (it.v==="sp"?" sp":"");
+      b.className = "slot" + (has?" have":"") + (has && !BROKEN.has(it.n) && IMG(it.n)?" pic":"") + (isHit(c.r)?" hit":"") + (it.v==="rev"?" rev":"") + (XTRA(it)?" sp":"");
       b.style.setProperty("--rc", rc(c.r));
       const vt = verShort(it);
       const art = has && !BROKEN.has(it.n) && IMG(it.n) ? `<img class="art" src="${IMG(it.n)}" alt="${c.name}" loading="lazy" referrerpolicy="no-referrer" data-n="${it.n}">${it.v==="rev"?'<span class="sheen"></span>':''}` : "";
-      b.innerHTML = `${art}<span class="n">${LBL(it.n)}</span>${has?`<span class="chk">${LBL(it.n)}</span>`:''}${S.want[it.k]?'<span class="star">★</span>':''}<span class="nm">${c.name}</span><span class="tags"><span class="rb">${RAR[c.r].short}</span>${vt?`<span class="vt ${it.v==="sp"?"sp":""}">${vt}</span>`:""}</span>${S.extra[it.k]?`<span class="ex">+${S.extra[it.k]}</span>`:''}`;
+      b.innerHTML = `${art}<span class="n">${LBL(it.n)}</span>${has?`<span class="chk">${LBL(it.n)}</span>`:''}${S.want[it.k]?'<span class="star">★</span>':''}<span class="nm">${c.name}</span><span class="tags"><span class="rb">${RAR[c.r].short}</span>${vt?`<span class="vt ${XTRA(it)?"sp":""}">${vt}</span>`:""}</span>${S.extra[it.k]?`<span class="ex">+${S.extra[it.k]}</span>`:''}`;
       const im = b.querySelector("img.art");
       if (im) wireImg(im, it.n, () => { b.classList.remove("pic"); im.remove(); const sh=b.querySelector(".sheen"); if (sh) sh.remove(); });
       b.onclick = () => openCard(it.n, it.k);
@@ -1035,7 +1079,7 @@ $("prevBtn").onclick=()=>flip(-1); $("nextBtn").onclick=()=>flip(1);
 let openN = null, openFocus = null;
 function openCard(n, focusKey){
   openN = n; openFocus = focusKey || String(n);
-  const c = CARDS[n-1], R = RAR[c.r];
+  const c = CARD(n), R = RAR[c.r];
   const vers = versionsOf(n);
   const cur = vers.find(it=>it.k===openFocus) || vers[0]; openFocus = cur.k;
   const q = packQ(cur);
@@ -1045,9 +1089,9 @@ function openCard(n, focusKey){
   const rows = [cur].map(it=>{
     const has = !!S.have[it.k], sp = spotOf(it.k);
     const where = sp ? `Page ${sp.page} · row ${sp.row}, col ${sp.col}` : `Not in the set-view binder`;
-    const desc = it.v==="sp" ? SPECIAL[n].src : it.v==="rev" ? (SET.revDesc || "Foil on everything except the picture") : "";
+    const desc = it.v==="sp" ? SPECIAL[n].src : it.v==="pr" ? c.promo.src : it.v==="rev" ? (SET.revDesc || "Foil on everything except the picture") : "";
     return `<div class="ver">
-      <div class="vh"><span class="badge ${it.v==='rev'?'foil':it.v==='sp'?'sp':''}" style="--rc:${rc(c.r)}">${it.v==="std"?R.short:verShort(it)}</span><div><b>${verLabel(it)}</b>${desc?`<small>${desc}</small>`:""}</div><div class="spot">${where}</div></div>
+      <div class="vh"><span class="badge ${it.v==='rev'?'foil':XTRA(it)?'sp':''}" style="--rc:${rc(c.r)}">${it.v==="std" || !verShort(it) ? R.short : verShort(it)}</span><div><b>${verLabel(it)}</b>${desc?`<small>${desc}</small>`:""}</div><div class="spot">${where}</div></div>
       ${VIEW ? `<div class="vstat">${has?'<b style="color:var(--accent)">✓ In the binder</b>':'<span style="color:var(--muted)">Still needed</span>'}${S.extra[it.k]?` · <span style="color:var(--gold)">${S.extra[it.k]} extra to trade</span>`:''}${S.want[it.k]?' · <span style="color:var(--gold)">★ wishlist</span>':''}</div>` : `<div class="vb${has?"":" nospare"}">
         <div class="seg" role="group" aria-label="Status"><button class="${has?'':'on need'}" data-act="need" data-k="${it.k}" aria-pressed="${!has}">Need</button><button class="${has?'on caught':''}" data-act="caught" data-k="${it.k}" aria-pressed="${has}">${has?'<span class="ck">✓ </span>':''}Caught!</button></div>
         ${has ? `<button class="btn sm" data-act="exm" data-k="${it.k}" aria-label="One fewer spare" ${S.extra[it.k]?"":"disabled"}>−</button>
@@ -1070,7 +1114,7 @@ function openCard(n, focusKey){
       <div class="fact"><span>Chance in a 36-pack box</span><b>${box}</b></div>`}
       ${PRICES ? `<div class="fact" style="grid-column:1/-1"><span>Market price, near mint${cur.v==="rev"?` (${REVNAME})`:""}</span><b>${priceOf(cur.k)!=null ? cents(priceOf(cur.k)) : "No price yet"}</b></div>` : ""}
     </div>
-    ${NOTES[n]?`<p class="sub cnote">${NOTES[n]}</p>`:""}
+    ${(NOTES[n] || (c.promo && c.promo.note))?`<p class="sub cnote">${NOTES[n] || c.promo.note}</p>`:""}
     </div><div class="csr">
     ${VIEW ? "" : `<div class="sub" style="margin-bottom:8px">${S.have[cur.k] ? "Need or Caught!, and − / + count spare copies for trading" : "Tap Caught! when it goes in the binder. Spares can be added after that."}</div>`}
     ${rows}
@@ -1087,6 +1131,7 @@ $("sheet").addEventListener("click", e=>{
   const sw = e.target.closest("[data-switch]"); if (sw) { openCard(openN, sw.dataset.switch); return; }
   const b = e.target.closest("[data-act]"); if (!b || VIEW) return;
   const k = b.dataset.k, a = b.dataset.act;
+  if (a!=="want" && promoLocked(k)) return;
   if (a==="need" || a==="caught") {
     if ((a==="caught") === !!S.have[k]) return; // already in that state
     toggleHave(k);
@@ -1125,8 +1170,8 @@ function closeSheet(){ $("scrim").classList.remove("on"); openN=null; }
 $("scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
 
 function toggleHave(k, confirmed){
-  if (VIEW) return;
-  const it = BYKEY[k], c = CARDS[it.n-1];
+  if (VIEW || promoLocked(k)) return;
+  const it = BYKEY[k], c = CARD(it.n);
   if (S.have[k] && S.extra[k] && !confirmed && !confirm(`Mark #${LBL(it.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"} as Need? This also clears ${S.extra[k]} spare${S.extra[k]===1?"":"s"}.`)) return;
   if (S.have[k]) { delete S.have[k]; delete S.extra[k];
     if (S.bought && S.bought[k] > ((S.traded||{})[k]||0)) { S.bought[k] = (S.traded||{})[k]||0; if (!S.bought[k]) delete S.bought[k]; } }
@@ -1147,7 +1192,7 @@ function renderList(){
   const q = $("q").value.trim().toLowerCase();
   const fr = $("fRarity").value, fo = $("fOwn").value, fv = $("fVer").value;
   const rows = ITEMS.slice().sort((a,b)=>a.n-b.n || VORD[a.v] - VORD[b.v]).filter(it=>{
-    const c = CARDS[it.n-1];
+    const c = CARD(it.n);
     if (fv!=="all" && it.v!==fv) return false;
     if (q && !(c.name.toLowerCase().includes(q) || LBL(c.n).toLowerCase().includes(q) || NUM(c.n).toLowerCase().includes(q) || String(c.n)===q || (q.startsWith("rev") && it.v==="rev"))) return false;
     if (fr==="hits" && !isHit(c.r)) return false;
@@ -1162,7 +1207,7 @@ function renderList(){
   });
   $("listCount").textContent = `${rows.length} card${rows.length===1?"":"s"}`;
   $("list").innerHTML = rows.map(it=>{
-    const c = CARDS[it.n-1], sp = spotOf(it.k);
+    const c = CARD(it.n), sp = spotOf(it.k);
     const vt = it.v==="std" ? "" : `<span class="badge ${it.v==='rev'?'foil':'sp'}">${verShort(it)}</span>`;
     return `<div class="row">
       <button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button>
@@ -1192,7 +1237,7 @@ function renderLog(){
   if (!S.log) { $("logNote").textContent = "Turn this on by pasting the latest Code.gs into Apps Script, then Deploy → Manage deployments → Edit → New version."; $("logList").innerHTML = ""; return; }
   $("logNote").textContent = S.log.length ? "The last 30 changes saved to the family sheet, newest first. Tap one to open that card. The full history is on the sheet's Log tab." : "Nothing logged yet. Changes show up here once they're saved to the family sheet.";
   $("logList").innerHTML = S.log.map(e=>{
-    const it = BYKEY[e.k], c = it && CARDS[it.n-1];
+    const it = BYKEY[e.k], c = it && CARD(it.n);
     const what = c ? `<b>${LBL(it.n)} ${c.name}</b>${it.v==="std"?"":` <small>${verLabel(it)}</small>`}` : `<b>Collection</b>`;
     const tag = /Caught/.test(e.change) ? "good" : /Need/.test(e.change) ? "bad" : "";
     return `<button class="logrow" ${c?`data-o="${it.n}" data-k="${it.k}"`:"disabled"}><span class="lt">${logWhen(e.t)}</span><span class="lw">${what}</span><span class="lc ${tag}">${e.change.replace(/</g,"&lt;")}</span></button>`;
@@ -1233,7 +1278,7 @@ async function loadPrices(){
 }
 function costToFinish(){
   const have = k => !!S.have[k];
-  const keys = n => versionsOf(n).filter(it=>it.v!=="sp").map(it=>it.k);
+  const keys = n => versionsOf(n).filter(it=>!XTRA(it)).map(it=>it.k);
   const anyV = n => versionsOf(n).some(it=>have(it.k));
   const cheap = n => Math.min(...keys(n).map(k => priceOf(k) ?? Infinity));
   const add = arr => arr.reduce((t,v)=>t+(isFinite(v)?v:0),0);
@@ -1241,9 +1286,9 @@ function costToFinish(){
   return {
     base: add(CARDS.filter(c=>c.n<=MAIN && !anyV(c.n)).map(c=>cheap(c.n))),
     full: add(CARDS.filter(c=>!anyV(c.n) && !apart(c)).map(c=>cheap(c.n))),
-    master: add(ITEMS.filter(it=>it.v!=="sp" && !have(it.k) && !apart(CARDS[it.n-1])).map(it=>priceOf(it.k))),
-    apart: add(ITEMS.filter(it=>it.v!=="sp" && !have(it.k) && apart(CARDS[it.n-1])).map(it=>priceOf(it.k))),
-    apartLeft: ITEMS.filter(it=>it.v!=="sp" && !have(it.k) && apart(CARDS[it.n-1])).length,
+    master: add(ITEMS.filter(it=>!XTRA(it) && !have(it.k) && !apart(CARD(it.n))).map(it=>priceOf(it.k))),
+    apart: add(ITEMS.filter(it=>!XTRA(it) && !have(it.k) && apart(CARD(it.n))).map(it=>priceOf(it.k))),
+    apartLeft: ITEMS.filter(it=>!XTRA(it) && !have(it.k) && apart(CARD(it.n))).length,
     owned: add(ITEMS.filter(it=>have(it.k)).map(it=>priceOf(it.v==="sp" ? String(it.n) : it.k))),
     spares: add(ITEMS.filter(it=>S.extra[it.k]).map(it=>(priceOf(it.v==="sp" ? String(it.n) : it.k)||0)*S.extra[it.k])),
   };
@@ -1273,8 +1318,8 @@ function renderPrices(){
     ? `<div class="sub" style="margin-top:12px">A graph of the cost to finish builds up here, one point each Monday and Thursday.</div>`
     : priceSvg(pts);
   // Big-ticket cards: every version worth more than $2, priciest first.
-  const big = ITEMS.filter(it => it.v!=="sp" && (priceOf(it.k)||0) > 2).sort((a,b)=>priceOf(b.k)-priceOf(a.k));
-  $("chaseList").innerHTML = big.map(it => { const cd = CARDS[it.n-1], got = !!S.have[it.k];
+  const big = ITEMS.filter(it => !XTRA(it) && (priceOf(it.k)||0) > 2).sort((a,b)=>priceOf(b.k)-priceOf(a.k));
+  $("chaseList").innerHTML = big.map(it => { const cd = CARD(it.n), got = !!S.have[it.k];
     return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(cd.r)}">${RAR[cd.r].short}</span><span class="bn">${LBL(it.n)} ${cd.name}${it.v==="rev"?` <small>${REVNAME}</small>`:""}</span><span class="bs ${got?"got":""}">${got?"✓ Caught":"Need"}</span><b>${cents(priceOf(it.k))}</b></button>`; }).join("")
     || `<span class="sub">No cards over $2 right now.</span>`;
 }
@@ -1295,9 +1340,9 @@ function priceSvg(pts){
 
 // Chance a given version turns up in one booster pack (same pull rates as the Odds tab).
 function packQ(it){
-  if (it.v==="sp") return 0;
+  if (XTRA(it)) return 0;
   if (it.v==="rev") { const R = ITEMS.filter(x=>x.v==="rev").length; return 1-(1-1/R)*(1-(1-1/RAR.IR.any-1/RAR.SIR.any)/R); }
-  const r = CARDS[it.n-1].r, cnt = CARDS.filter(c=>c.r===r).length;
+  const r = CARD(it.n).r, cnt = CARDS.filter(c=>c.r===r).length;
   const fill = SET.pack && SET.pack.fill[r];
   if (fill) return (fill.per - (fill.minus||[]).reduce((t,m)=>t+1/RAR[m].any,0)) / cnt; // e.g. commons, minus the IRs that take their spot
   if (SET.pack) return RAR[r] && RAR[r].one ? 1/RAR[r].one : 0;
@@ -1309,7 +1354,7 @@ let TRADE_ALL = false, SHOP = [];
 const SET_CODE = SET.code; // TCGplayer's set code, e.g. DLR for Delta Reign
 // Mass Entry format that TCGplayer accepts (tested): "1 Druddigon [DLR] 072/103".
 // TCGplayer's own product name is used when known, e.g. "Legendary Pyroduct - 094/103 (Left)" for the stadium halves.
-const massLine = it => `1 ${TCGNAMES[it.n] || CARDS[it.n-1].name} [${SET_CODE}] ${NUM(it.n)}`;
+const massLine = it => `1 ${TCGNAMES[it.n] || CARD(it.n).name} [${SET_CODE}] ${NUM(it.n)}`;
 function openShop(i){
   const l = SHOP[i]; if (!l || !l.items.length) return;
   const lines = l.items.map(massLine);
@@ -1321,13 +1366,13 @@ function renderStats(){
   renderLog(); renderPrices(); renderPerPack();
   if ($("v-stats").classList.contains("on")) loadHistory();
   const std = ITEMS.filter(it=>it.v==="std"), rev = ITEMS.filter(it=>it.v==="rev"), sp = ITEMS.filter(it=>it.v==="sp");
-  const all = countHave(ITEMS);
+  const all = countHave(SET_ITEMS);
   const anyVer = n => ITEMS.some(it=>it.n===n && S.have[it.k]);
   let base=0, full=0; for (let n=1; n<=TOTAL; n++) if (anyVer(n)) { full++; if (n<=MAIN) base++; }
   const lvl = (name, sub, got, of, fill) => `<div class="sd"><div class="sdh"><b>${name}</b> <span class="sub">${sub}</span><span class="sdp">${Math.floor(got/of*100)}%</span></div><div class="bar"><i style="width:${got/of*100}%; ${fill}"></i></div><div class="sub sdc">${got} / ${of}</div></div>`;
   $("setDone").innerHTML = lvl("Base set", SET.baseLabel || `001–${pad(MAIN)}, any version`,base,MAIN,"background:var(--accent)")
     + lvl("Full set", SET.fullLabel || `001–${pad(TOTAL)}, any version`,full,TOTAL,"background:var(--gold)")
-    + lvl("Master set","every version",all,ITEMS.length,"background:var(--foil)");
+    + lvl("Master set","every version",all,SET_ITEMS.length,"background:var(--foil)");
   // What the next pack is likely to add, and how far the base set is from done.
   const missBase = []; for (let n=1; n<=MAIN; n++) if (!anyVer(n)) missBase.push(n);
   const qAny = n => 1 - versionsOf(n).reduce((p,it)=>p*(1-packQ(it)),1);
@@ -1340,19 +1385,19 @@ function renderStats(){
     `Base set: ${missBase.length} to go. Typically about <b>${finish}</b> more pack${finish===1?"":"s"} to finish from packs${PRICES ? `, or about <b>${money(costToFinish().base)}</b> to buy them all as singles.` : ", or buy the last few as singles."}`;
   $("packNext").innerHTML = `<div><span>Next pack, new for your binder</span><b>≈ ${nextAll.toFixed(1)}</b></div><div><span>Next pack, new for the base set</span><b>≈ ${nextBase.toFixed(1)}</b></div>`;
   $("byRarity").innerHTML = RORDER.map(r=>{
-    const list = std.filter(it=>CARDS[it.n-1].r===r), got = countHave(list);
+    const list = std.filter(it=>CARD(it.n).r===r), got = countHave(list);
     return `<div class="rr" style="--rc:${rc(r)}"><span>${RAR[r].name}</span><div class="bar"><i style="width:${got/list.length*100}%"></i></div><b>${got}/${list.length}</b></div>`;
   }).join("") + (!rev.length ? "" : `<div class="rr" style="--rc:#c4b5fd"><span>${SET.revName ? SET.revName + "s" : "Reverse holos"}</span><div class="bar"><i style="width:${countHave(rev)/rev.length*100}%; background:var(--foil)"></i></div><b>${countHave(rev)}/${rev.length}</b></div>`);
   const sumP = list => list.reduce((t,it)=>t+(priceOf(it.k)||0),0);
   // One list per TCGplayer printing, so each Mass Entry pass needs exactly one box ticked.
   // Uses TCGplayer's own printing names from the weekly price file; falls back to the usual pattern
   // (commons/uncommons Normal, rares and up Holofoil) for anything it doesn't list.
-  const printOf = it => it.v==="rev" ? "Reverse Holofoil" : (PRINTS[it.k] || (["C","U"].includes(CARDS[it.n-1].r) ? "Normal" : "Holofoil"));
+  const printOf = it => it.v==="rev" ? "Reverse Holofoil" : (PRINTS[it.k] || (["C","U"].includes(CARD(it.n).r) ? "Normal" : "Holofoil"));
   const sold = it => !Object.keys(TCGNAMES).length || TCGNAMES[it.n]; // Mass Entry fails if any line isn't a TCGplayer product
-  const missing = ITEMS.filter(it=>it.v!=="sp" && !S.have[it.k] && sold(it));
+  const missing = ITEMS.filter(it=>!XTRA(it) && !S.have[it.k] && sold(it));
   const BIG = 20; // chase cards at or over this price get their own list
   const isBig = it => (priceOf(it.k)||0) >= BIG;
-  const shopLists = SET.shop ? SET.shop.map(g => ({ label: g.label, sub: g.sub, print: g.print || "Holofoil", items: missing.filter(it=>g.rar.includes(CARDS[it.n-1].r) && (!g.v || it.v===g.v)) })) : [
+  const shopLists = SET.shop ? SET.shop.map(g => ({ label: g.label, sub: g.sub, print: g.print || "Holofoil", items: missing.filter(it=>g.rar.includes(CARD(it.n).r) && (!g.v || it.v===g.v)) })) : [
     { label:"Normal", print:"Normal", items: missing.filter(it=>printOf(it)==="Normal") },
     { label:`Holofoil under $${BIG}`, print:"Holofoil", items: missing.filter(it=>printOf(it)==="Holofoil" && !isBig(it)) },
     { label:"Reverse Holofoil", print:"Reverse Holofoil", items: missing.filter(it=>printOf(it)==="Reverse Holofoil") },
@@ -1364,7 +1409,10 @@ function renderStats(){
   else if (SET.shop) $("shopHelp").innerHTML = `Each button opens TCGplayer Mass Entry with that group filled in (it's also copied, in case you need to paste it). Every ${SET.name} card is Holofoil, so in TCGplayer's pop-up tick only <b>Holofoil</b>, then Add to Cart. Run the <b>Cart Optimizer</b> once everything you want is in, to combine sellers and shipping.${(SET.apart ? ` ${SET.apart.label} has its own button, so it never sneaks into the other lists.` : "")}`;
   $("shopBtns").innerHTML = shopLists.map((l,i)=>`<button class="shopbtn" data-shop="${i}" ${l.items.length?"":"disabled"}><b>${l.label}</b>${l.sub?`<small style="margin-top:-2px">${l.sub}</small>`:""}<span>${l.items.length} card${l.items.length===1?"":"s"}${PRICES && l.items.length ? " · about " + money(sumP(l.items)) : ""}</span><small>Tick only: ${l.print}</small>${(t => t ? `<em class="trend ${t.dir}">${Math.abs(t.d) < 0.005 ? `▶ No change since ${shortDate(PREV_DATE)}` : `${t.dir==="up"?"▲":t.dir==="down"?"▼":"▶"} ${t.d>=0?"+":"−"}${money(Math.abs(t.d))} (${t.pct>=0?"+":"−"}${Math.abs(t.pct).toFixed(1)}%) since ${shortDate(PREV_DATE)}`}</em>` : "")(trendOf(l.items))}</button>`).join("")
     + (PRICES && !PREV ? `<div class="sub" style="grid-column:1/-1">Price arrows appear after the next price update (Mondays and Thursdays).</div>` : "");
-  $("spList").innerHTML = sp.map(it=>{ const c=CARDS[it.n-1]; return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${LBL(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
+  const pr = ITEMS.filter(it=>it.v==="pr");
+  $("prBox").style.display = pr.length ? "" : "none";
+  $("prList").innerHTML = pr.map(it=>{ const c=CARD(it.n), v=priceOf(it.k); return `<div class="row" style="grid-template-columns:44px 1fr auto auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${LBL(c.n)} ${c.name}${c.promo.label?` · ${c.promo.label}`:""}${S.extra[it.k]?` <span style="color:var(--gold)">+${S.extra[it.k]}</span>`:""}<small>${c.promo.src}</small></span><b class="sub" style="padding:0 6px">${v!=null?cents(v):""}</b><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
+  $("spList").innerHTML = sp.map(it=>{ const c=CARD(it.n); return `<div class="row" style="grid-template-columns:44px 1fr auto; padding:8px 0; border-bottom:1px solid var(--line)"><button class="cb ${S.have[it.k]?'on':''}" data-t="${it.k}">${S.have[it.k]?'✓':''}</button><span class="name">${LBL(c.n)} ${c.name} · ${SPECIAL[it.n].label}<small>${SPECIAL[it.n].src}</small></span><button class="more" data-o="${it.n}" data-k="${it.k}">›</button></div>`; }).join("");
   // Trade pile: the 10 most valuable spares, then a count of the rest.
   const ex = ITEMS.filter(it=>S.extra[it.k]);
   const spareP = it => priceOf(it.v==="sp" ? String(it.n) : it.k) || 0;
@@ -1372,7 +1420,7 @@ function renderStats(){
   const spares = ex.reduce((t,it)=>t+S.extra[it.k],0);
   const topN = TRADE_ALL ? ex : ex.slice(0,10), rest = ex.slice(topN.length);
   $("extrasTotal").textContent = spares ? `${spares} spare${spares===1?"":"s"} of ${ex.length} different card${ex.length===1?"":"s"}` + (PRICES ? `, worth about ${money(ex.reduce((t,it)=>t+spareP(it)*S.extra[it.k],0))}.` : ".") + (PRICES ? " Most valuable first." : "") : "";
-  $("extras").innerHTML = ex.length ? topN.map(it=>{ const c=CARDS[it.n-1];
+  $("extras").innerHTML = ex.length ? topN.map(it=>{ const c=CARD(it.n);
     return `<button class="bigrow" data-o="${it.n}" data-k="${it.k}"><span class="badge" style="--rc:${rc(c.r)}">${RAR[c.r].short}</span><span class="bn">${LBL(c.n)} ${c.name}${it.v==="std"?"":` <small>${verLabel(it).toLowerCase()}</small>`}</span><span class="bs">×${S.extra[it.k]}</span><b>${PRICES && spareP(it) ? cents(spareP(it)) : ""}</b></button>`; }).join("")
     : `<span class="sub">No spares yet. Add them from a card's details.</span>`;
   const restN = rest.reduce((t,it)=>t+S.extra[it.k],0);
@@ -1382,12 +1430,12 @@ function renderStats(){
   const est = packEstimate();
   $("packCount").textContent = est.packs ? "≈ " + est.packs : "0";
   $("packHealth").textContent = missingHint(est);
-  $("packSpend").innerHTML = est.packs ? `About <b>$${(est.packs*PACK_PRICE).toFixed(0)}</b> at $${PACK_PRICE.toFixed(2)} a pack, or $${(est.packs*PACK_PRICE/Math.max(1,ITEMS.filter(it=>S.have[it.k] && it.v!=="sp" && copies(it)>0).length)).toFixed(2)} per card in the binder.` : "";
+  $("packSpend").innerHTML = est.packs ? `About <b>$${(est.packs*PACK_PRICE).toFixed(0)}</b> at $${PACK_PRICE.toFixed(2)} a pack, or $${(est.packs*PACK_PRICE/Math.max(1,ITEMS.filter(it=>S.have[it.k] && !XTRA(it) && copies(it)>0).length)).toFixed(2)} per card in the binder.` : "";
   const bo = ITEMS.filter(it=>(S.bought||{})[it.k]);
-  $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${LBL(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
+  $("boughtList").innerHTML = bo.length ? bo.map(it=>{ const c=CARD(it.n); return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.bought[it.k]}</i>${LBL(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">None yet. Open a card and tap + next to “Bought or traded for”.</span>`;
   const tr = ITEMS.filter(it=>(S.traded||{})[it.k]);
   const trTotal = tr.reduce((s,it)=>s+S.traded[it.k],0);
-  $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARDS[it.n-1]; return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${LBL(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
+  $("tradedList").innerHTML = tr.length ? tr.map(it=>{ const c=CARD(it.n); return `<button class="chip" style="--rc:${rc(c.r)}" data-o="${it.n}" data-k="${it.k}"><i>×${S.traded[it.k]}</i>${LBL(c.n)} ${c.name}${it.v==="std"?"":" ("+verLabel(it)+")"}</button>`; }).join("") : `<span class="sub">Nothing traded yet. Open a card and tap “Traded one” when you give one away.</span>`;
   $("tradedBox").style.display = tr.length ? "" : "none";
   $("boughtBox").style.display = bo.length ? "" : "none";
 }
@@ -1493,7 +1541,7 @@ function pullStream(hist){
   const dropLast = (k, isNew) => { for (let i = stream.length-1; i >= 0; i--) if (stream[i].k===k && stream[i].isNew===isNew) { stream.splice(i,1); return true; } return false; };
   for (const [t, k, ch] of hist) {
     if (!k) { stream = []; since = t; continue; }          // whole collection replaced: start counting again from here
-    const it = byK[k]; if (!it || it.v==="sp") continue;    // special prints don't come from packs
+    const it = byK[k]; if (!it || XTRA(it)) continue;    // special prints and promos don't come from packs
     const caught = /Caught!/.test(ch), back = /Back to Need/.test(ch);
     const dSp = num(/Spares (\d+) → (\d+)/, ch), dBt = num(/Bought (\d+) → (\d+)/, ch), dTr = num(/Traded away (\d+) → (\d+)/, ch);
     if (back) dropLast(k, true);                             // an undo or a mis-tap
@@ -1521,7 +1569,7 @@ function perPackData(){
   const skipped = from ? from.i : 0;
   if (from) stream = stream.slice(from.i);
   const newKs = new Set(stream.filter(p=>p.isNew).map(p=>p.k));
-  const owned = new Set(ITEMS.filter(it=>it.v!=="sp" && S.have[it.k] && !newKs.has(it.k)).map(it=>it.k)); // had before the log starts
+  const owned = new Set(ITEMS.filter(it=>!XTRA(it) && S.have[it.k] && !newKs.has(it.k)).map(it=>it.k)); // had before the log starts
   const before = owned.size, packs = [], loose = [];
   // A pack never spans a break of 10+ minutes: each sitting is cut into whole packs on its own. Cards left over in a
   // sitting that don't make a whole pack (fixes, a forgotten card) are left out, so they can't shift every pack after them.
@@ -1532,7 +1580,7 @@ function perPackData(){
     for (let i = 0; i < part.length; i += N) {
       const chunk = part.slice(i, i+N);
       if (chunk.length < N && !lastSit) { chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); }); loose.push({t:chunk[0].t, n:chunk.length}); continue; }
-      const exp = ITEMS.reduce((t,it)=> it.v==="sp" || owned.has(it.k) ? t : t + packQ(it), 0); // expected new cards, given what you had
+      const exp = ITEMS.reduce((t,it)=> XTRA(it) || owned.has(it.k) ? t : t + packQ(it), 0); // expected new cards, given what you had
       chunk.forEach(p=>{ if (p.isNew) owned.add(p.k); });
       packs.push({n:packs.length+1, size:chunk.length, isNew:chunk.filter(p=>p.isNew).length, exp:Math.min(N, exp), partial:chunk.length < N});
     }
@@ -1599,7 +1647,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 function refresh(){
   const master = S.layout==="master";
-  const list = master ? ITEMS : ITEMS.filter(it=>it.v==="std");
+  const list = master ? SET_ITEMS : ITEMS.filter(it=>it.v==="std");
   const h = countHave(list);
   $("hdrCount").textContent = `${h} / ${list.length}`;
   $("hdrBar").style.width = (h/list.length*100)+"%";
@@ -1612,16 +1660,18 @@ document.title = `MaslinDex · ${SET.name}`;
 $("ratesNote").textContent = SET.ratesNote;
 if (SET.reverse === false) $("revNote").style.display = "none";
 if (SET.noPacks) { $("packsCard").style.display = "none"; document.querySelector('nav button[data-v="odds"]').style.display = "none"; }
-if (!Object.keys(SPECIAL).length) $("spCard").style.display = "none";
+if (!Object.keys(SPECIAL).length && !PROMOS.length) $("spCard").style.display = "none";
+if (PROMOS.length) { $("spCard").querySelector("h2").textContent = Object.keys(SPECIAL).length ? "Special prints & promos" : "Promos"; }
 if (SET.revName) { const o = document.querySelector('#fVer option[value="rev"]'); if (o) o.textContent = SET.revName + "s"; }
 if (SET.stdName) { const o = document.querySelector('#fVer option[value="std"]'); if (o) o.textContent = SET.stdName + " and surge foil"; }
 if (!Object.keys(SPECIAL).length) { const o = document.querySelector('#fVer option[value="sp"]'); if (o) o.remove(); }
+if (!PROMOS.length) { const o = document.querySelector('#fVer option[value="pr"]'); if (o) o.remove(); }
 function setStats(id){
   const st = SETS[id], cards = st.raw.split(";").length;
   const total = cards + (st.reverse === false ? 0 : st.main - st.noRev.length) + Object.keys(st.special).length;
   let have = 0;
-  try { const d = JSON.parse(localStorage.getItem(st.store + (VIEW ? ".view" : ".v1")) || "null"); if (d && d.have) have = Object.keys(d.have).filter(k=>d.have[k]).length; } catch(e){}
-  if (id === SET_ID) have = countHave(ITEMS);
+  try { const d = JSON.parse(localStorage.getItem(st.store + (VIEW ? ".view" : ".v1")) || "null"); if (d && d.have) have = Object.keys(d.have).filter(k=>d.have[k] && k[0]!=="p").length; } catch(e){}
+  if (id === SET_ID) have = countHave(SET_ITEMS);
   return {have, total};
 }
 function openSets(){
